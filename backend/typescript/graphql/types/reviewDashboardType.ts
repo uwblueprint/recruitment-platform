@@ -23,6 +23,7 @@ const reviewDashboardType = gql`
     reviewers: [ReviewDashboardReviewerDTO!]!
     totalScore: Int
     isApplicantFlagged: Boolean!
+    hasRoleConflict: Boolean!
   }
 
   type ReviewDashboardSidePanelDTO {
@@ -37,6 +38,7 @@ const reviewDashboardType = gql`
     reviewDetails: [ReviewDashboardReviewDetails!]!
     shortlistedForInterview: Boolean!
     isApplicantFlagged: Boolean!
+    hasRoleConflict: Boolean!
   }
 
   type FilterOption {

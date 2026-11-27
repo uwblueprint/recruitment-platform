@@ -46,6 +46,7 @@ export type ReviewDashboardRowDTO = {
   reviewers: ReviewDashboardReviewerDTO[];
   totalScore: number | null;
   isApplicantFlagged: boolean;
+  hasRoleConflict: boolean;
 };
 
 export type ReviewDashboardSidePanelDTO = {
@@ -60,6 +61,7 @@ export type ReviewDashboardSidePanelDTO = {
   reviewDetails: ReviewDetails[];
   shortlistedForInterview: boolean;
   isApplicantFlagged: boolean;
+  hasRoleConflict: boolean;
 };
 
 export type FilterOption = {

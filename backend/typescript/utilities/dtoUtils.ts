@@ -216,6 +216,7 @@ export function toReviewedApplicantDTO(
 export function toReviewDashboardSidePanelDTO(
   applicantRecord: ApplicantRecord,
   reviewedApplicantRecords: ReviewedApplicantRecord[],
+  hasRoleConflict: boolean,
 ): ReviewDashboardSidePanelDTO {
   const reviewDetails = reviewedApplicantRecords?.map(
     (reviewedApplicantRecord) => ({
@@ -237,11 +238,13 @@ export function toReviewDashboardSidePanelDTO(
     reviewDetails,
     shortlistedForInterview: applicantRecord.is_shortlisted_for_interview,
     isApplicantFlagged: applicantRecord.is_applicant_flagged,
+    hasRoleConflict,
   };
 }
 
 export function toReviewDashboardRowDTO(
   applicantRecord: ApplicantRecord,
+  hasRoleConflict: boolean,
 ): ReviewDashboardRowDTO {
   return {
     applicantRecordId: applicantRecord.id,
@@ -259,11 +262,13 @@ export function toReviewDashboardRowDTO(
     ),
     totalScore: applicantRecord.combined_review_score ?? null,
     isApplicantFlagged: applicantRecord.is_applicant_flagged,
+    hasRoleConflict,
   };
 }
 
 export function toInterviewDashboardRowDTO(
   applicantRecord: ApplicantRecord,
+  hasRoleConflict: boolean,
 ): InterviewDashboardRowDTO {
   const interviewedApplicantRecord =
     applicantRecord.interviewed_applicant_record;
@@ -275,6 +280,7 @@ export function toInterviewDashboardRowDTO(
     position: applicantRecord.position,
     applicationStatus: applicantRecord.status,
     isApplicantFlagged: applicantRecord.is_applicant_flagged,
+    hasRoleConflict,
     interviewers: (interviewedApplicantRecord?.interview_delegations ?? []).map(
       (interviewDelegation) => ({
         userInfo: toUserDTO(interviewDelegation.interviewer),
@@ -288,6 +294,7 @@ export function toInterviewDashboardRowDTO(
 
 export function toInterviewDashboardSidePanelDTO(
   applicantRecord: ApplicantRecord,
+  hasRoleConflict: boolean,
 ): InterviewDashboardSidePanelDTO {
   const interviewedApplicantRecord =
     applicantRecord.interviewed_applicant_record;
@@ -302,6 +309,7 @@ export function toInterviewDashboardSidePanelDTO(
     applicationStatus: applicantRecord.status,
     skillCategory: (applicantRecord.skill_category as SkillCategory) ?? null,
     isApplicantFlagged: applicantRecord.is_applicant_flagged,
+    hasRoleConflict,
     isShortlistedForOffer: applicantRecord.is_shortlisted_for_offer,
     interviewers: (
       interviewedApplicantRecord?.interview_delegations ?? []

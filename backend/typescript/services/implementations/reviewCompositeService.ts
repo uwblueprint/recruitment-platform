@@ -1,4 +1,5 @@
 import { Op, Order, OrderItem, WhereOptions, col, literal } from "sequelize";
+import getApplicantsWithRoleConflict from "../../utilities/roleConflictUtils";
 import Applicant from "../../models/applicant.model";
 import ApplicantRecord from "../../models/applicantRecord.model";
 import ReviewedApplicantRecord from "../../models/reviewedApplicantRecord.model";
@@ -258,7 +259,15 @@ class ReviewCompositeService implements IReviewCompositeService {
         limit: perPage,
         offset: offsetRow,
       });
-      return applicantRecords.map(toReviewDashboardRowDTO);
+      const conflictingApplicantIds = await getApplicantsWithRoleConflict(
+        applicantRecords.map((record) => record.applicant_id),
+      );
+      return applicantRecords.map((record) =>
+        toReviewDashboardRowDTO(
+          record,
+          conflictingApplicantIds.has(record.applicant_id),
+        ),
+      );
     } catch (error: unknown) {
       Logger.error(
         `Failed to get dashboard. Reason = ${getErrorMessage(error)}`,
@@ -397,9 +406,14 @@ class ReviewCompositeService implements IReviewCompositeService {
         attributes: ["applicant_record_id", "reviewer_id", "status", "review"],
       });
 
+      const conflictingApplicantIds = await getApplicantsWithRoleConflict([
+        applicantRecord.applicant_id,
+      ]);
+
       return toReviewDashboardSidePanelDTO(
         applicantRecord,
         reviewedApplicantRecords,
+        conflictingApplicantIds.has(applicantRecord.applicant_id),
       );
     } catch (error: unknown) {
       Logger.error(
