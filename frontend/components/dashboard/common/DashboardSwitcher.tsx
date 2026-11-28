@@ -3,6 +3,7 @@ import Link from "next/link";
 import { StyledMenu } from "@/components/common/StyledMenu";
 import { StyledMenuItem } from "@/components/common/StyledMenuItem";
 import KeyboardArrowDownIcon from "@mui/icons-material/KeyboardArrowDown";
+import useDepartments from "@/APIClients/queries/useDepartments";
 
 
 export const DASHBOARD_ENUM = {
@@ -33,11 +34,21 @@ export const DashboardSwitcher = ({
   const [anchorEl, setAnchorEl] = useState<HTMLButtonElement | null>(null);
   const open = Boolean(anchorEl);
   const closeMenu = () => setAnchorEl(null);
+  const { data: departments } = useDepartments();
+  const departmentName = departments?.find(
+    ({ slug }) => slug === department,
+  )?.name;
+  // Prefix the department (e.g. "Engineering Review Dashboard"); the all-roles
+  // view keeps the generic label.
+  const getLabel = (dashboard: Dashboard) =>
+    departmentName
+      ? `${departmentName} ${DASHBOARDS[dashboard].label}`
+      : DASHBOARDS[dashboard].label;
 
   return (
     <div className="flex shrink-0 items-center gap-4">
       <h1 className="font-poppins text-[28px] font-semibold leading-[140%] text-blue">
-        {DASHBOARDS[currentDashboard].label}
+        {getLabel(currentDashboard)}
       </h1>
       <button
         id={`${id}-button`}
@@ -57,7 +68,7 @@ export const DashboardSwitcher = ({
         open={open}
         onClose={closeMenu}
       >
-        {Object.entries(DASHBOARDS).map(([key, dashboard]) => (
+        {Object.keys(DASHBOARDS).map((key) => (
           <StyledMenuItem
             key={key}
             component={Link}
@@ -66,7 +77,7 @@ export const DashboardSwitcher = ({
             aria-current={key === currentDashboard ? "page" : undefined}
             onClick={closeMenu}
           >
-            {dashboard.label}
+            {getLabel(key as Dashboard)}
           </StyledMenuItem>
         ))}
       </StyledMenu>
