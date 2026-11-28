@@ -26,6 +26,7 @@ import {
   ProjectDTO,
   UserTermRecordDTO,
   PositionDTO,
+  DepartmentDTO,
 } from "../types";
 import AdminComment from "../models/adminComment.model";
 import Applicant from "../models/applicant.model";
@@ -44,6 +45,7 @@ import {
   MembersDashboardSidePanelDTO,
 } from "../types/membersDashboard";
 import { TeamsDashboardTeamDTO } from "../types/teamsDashboard";
+import Department from "../models/department.model";
 
 export function toUserDTO(model: User): UserDTO {
   return {
@@ -368,6 +370,13 @@ export const toPositionDTO = (position: Position): PositionDTO => {
   return {
     title: position.title,
     isArchived: position.is_archived,
+  };
+};
+
+export const toDepartmentDTO = (department: Department): DepartmentDTO => {
+  return {
+    slug: department.slug,
+    name: department.name,
   };
 };
 
