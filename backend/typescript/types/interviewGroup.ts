@@ -1,4 +1,5 @@
 import { ValueOf } from "../utilities/typingUtils";
+import { PositionScope } from "./position";
 import { UserDTO } from "./user";
 
 export const InterviewGroupStatusEnum = {
@@ -33,7 +34,7 @@ export type InterviewInviteDTO = {
   status: InterviewGroupStatus;
 };
 
-export type InterviewInvitesFilters = {
+export type InterviewInvitesFilters = PositionScope & {
   search?: string;
   positions?: string[];
 };

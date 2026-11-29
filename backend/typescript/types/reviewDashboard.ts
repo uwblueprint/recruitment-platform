@@ -1,6 +1,7 @@
 import { ValueOf } from "../utilities/typingUtils";
 import { ApplicationStatus, SkillCategory } from "./applicantRecord";
 import { Review, ReviewStatus } from "./reviewedApplicantRecord";
+import { PositionScope } from "./position";
 import { UserDTO } from "./user";
 
 export const DashboardViewEnum = {
@@ -76,7 +77,7 @@ export type DashboardFilterOptionsDTO = {
   bookmarked: FilterOption[];
 };
 
-export type DashboardFilters = {
+export type DashboardFilters = PositionScope & {
   /** Free text matched case-insensitively against the applicant's full name. */
   search?: string;
   department?: string;
