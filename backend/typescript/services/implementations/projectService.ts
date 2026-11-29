@@ -1,5 +1,5 @@
 import Project from "../../models/project.model";
-import { ProjectDTO } from "../../types";
+import { ProjectDTO, UpdateProjectDTO } from "../../types";
 import { toProjectDTO } from "../../utilities/dtoUtils";
 import { getErrorMessage } from "../../utilities/errorUtils";
 import logger from "../../utilities/logger";
@@ -25,10 +25,20 @@ class ProjectService implements IProjectService {
     }
   }
 
-  async archiveProject(id: string): Promise<ProjectDTO> {
+  async updateProject(
+    id: string,
+    project: UpdateProjectDTO,
+  ): Promise<ProjectDTO> {
     try {
       const updateResult = await Project.update(
-        { is_archived: true },
+        {
+          ...(project.projectName !== undefined && {
+            project_name: project.projectName,
+          }),
+          ...(project.isArchived !== undefined && {
+            is_archived: project.isArchived,
+          }),
+        },
         { where: { id }, returning: true },
       );
 
@@ -36,11 +46,11 @@ class ProjectService implements IProjectService {
         throw new Error(`Project id ${id} not found`);
       }
 
-      const [, [project]] = updateResult;
-      return toProjectDTO(project);
+      const [, [updatedProject]] = updateResult;
+      return toProjectDTO(updatedProject);
     } catch (error: unknown) {
       Logger.error(
-        `Failed to archive project. Reason = ${getErrorMessage(error)}`,
+        `Failed to update project. Reason = ${getErrorMessage(error)}`,
       );
       throw error;
     }

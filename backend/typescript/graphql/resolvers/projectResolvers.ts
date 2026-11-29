@@ -17,7 +17,8 @@ const projectResolvers = {
     archiveProject: (
       _parent: unknown,
       { id }: { id: string },
-    ): Promise<ProjectDTO> => projectService.archiveProject(id),
+    ): Promise<ProjectDTO> =>
+      projectService.updateProject(id, { isArchived: true }),
   },
 };
 
