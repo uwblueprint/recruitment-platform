@@ -5,7 +5,7 @@ const POSITION_PERMISSIONS: Record<string, string[]> = {
   "VP Engineering": ["Project Lead", "Developer", "VP Engineering"],
   "VP Product": ["Product Manager", "VP Product"],
   "VP Design": ["Designer", "VP Design"],
-  "President": ["President", "Director Lead"],
+  President: ["President", "Director Lead"],
   "Director Lead": ["Director Lead", "Internal Director", "External Director"],
   "Internal Director": ["Internal Director"],
   "External Director": ["External Director"],
