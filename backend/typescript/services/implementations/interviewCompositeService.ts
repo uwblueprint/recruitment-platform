@@ -57,6 +57,8 @@ import {
   buildApplicantRecordWhere,
   buildDepartmentPositionInclude,
   buildApplicantWhere,
+  getScopedPositions,
+  buildAllowedPositionTitleWhere,
 } from "../../utilities/dashboardFilterUtils";
 import { getErrorMessage } from "../../utilities/errorUtils";
 import logger from "../../utilities/logger";
@@ -190,8 +192,9 @@ const buildInterviewInviteApplicantRecordWhere = (
   filters?: InterviewInvitesFilters,
 ): WhereOptions => {
   const result: WhereOptions = {};
-  if (filters?.positions?.length) {
-    result.position = { [Op.in]: filters.positions };
+  const positions = getScopedPositions(filters);
+  if (positions) {
+    result.position = { [Op.in]: positions };
   }
   return result;
 };
@@ -199,7 +202,7 @@ const buildInterviewInviteApplicantRecordWhere = (
 const buildInterviewInvitePositionInclude = (
   filters?: InterviewInvitesFilters,
 ): IncludeOptions[] => {
-  if (!filters?.positions?.length) return [];
+  if (!getScopedPositions(filters)) return [];
 
   // Match groups without restricting the members loaded by the team association.
   return [
@@ -1016,13 +1019,14 @@ class InterviewCompositeService implements IInterviewCompositeService {
     }
   }
 
-  async getUnmatchedApplicants(): Promise<
-    InterviewUnmatchedApplicantsByPositionDTO[]
-  > {
+  async getUnmatchedApplicants(
+    allowedPositions?: string[],
+  ): Promise<InterviewUnmatchedApplicantsByPositionDTO[]> {
     try {
       const positions = await Position.findAll({
         attributes: ["title"],
         where: {
+          ...buildAllowedPositionTitleWhere(allowedPositions),
           "$applicant_records.interviewed_applicant_record.interview_delegations.interviewer_id$": {
             [Op.is]: null,
           },

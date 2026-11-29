@@ -12,9 +12,12 @@ const interviewCompositeService: IInterviewCompositeService = new InterviewCompo
 
 const interviewInvitesDashboardResolvers = {
   Query: {
-    interviewUnmatchedApplicants: (): Promise<
-      InterviewUnmatchedApplicantsByPositionDTO[]
-    > => interviewCompositeService.getUnmatchedApplicants(),
+    interviewUnmatchedApplicants: (
+      _parent: undefined,
+      // Set by the position scope middleware; not a GraphQL argument.
+      { allowedPositions }: { allowedPositions?: string[] },
+    ): Promise<InterviewUnmatchedApplicantsByPositionDTO[]> =>
+      interviewCompositeService.getUnmatchedApplicants(allowedPositions),
     interviewInvites: async (
       _parent: undefined,
       {

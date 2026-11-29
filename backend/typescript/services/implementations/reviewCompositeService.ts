@@ -33,6 +33,7 @@ import {
   buildApplicantRecordWhere,
   buildDepartmentPositionInclude,
   buildApplicantWhere,
+  buildAllowedPositionTitleWhere,
 } from "../../utilities/dashboardFilterUtils";
 import { getErrorMessage } from "../../utilities/errorUtils";
 import { generateCSV } from "../../utilities/CSVUtils";
@@ -431,12 +432,14 @@ class ReviewCompositeService implements IReviewCompositeService {
 
   async getDashboardFilterOptions(
     department?: string,
+    allowedPositions?: string[],
   ): Promise<DashboardFilterOptionsDTO> {
     try {
       const positionRecords = await Position.findAll({
         where: {
           is_archived: false,
           ...(department ? { department } : {}),
+          ...buildAllowedPositionTitleWhere(allowedPositions),
         },
       });
 
