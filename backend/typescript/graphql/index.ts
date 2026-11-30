@@ -194,6 +194,7 @@ const graphQLMiddlewares = {
     reassignReviewer: authorizedByAdmin(),
     reassignInterviewer: authorizedByAdmin(),
     bulkUpdateApplicantRecordsStatus: authorizedByAdmin(),
+    populateApplicantRecords: authorizedByAdmin(),
     sendRejectionEmails: authorizedByAdmin(),
     sendOfferEmails: authorizedByAdmin(),
     updateApplicantRecordIsApplicantFlagged: authorizedByAdmin(),
