@@ -114,6 +114,7 @@ export const createInterviewDashboardColumns = ({
       <ApplicationCell
         applicantName={fullName(row.original.firstName, row.original.lastName)}
         isBookmarked={row.original.isApplicantFlagged}
+        hasRoleConflict={row.original.hasRoleConflict}
         hasConflict={applicantDidNotRespond(row.original)}
         onClick={
           applicantDidNotRespond(row.original)

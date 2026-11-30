@@ -10,6 +10,7 @@ query ReviewDashboardSidePanel($applicantRecordId: ID!) {
     skillCategory
     shortlistedForInterview
     isApplicantFlagged
+    hasRoleConflict
     reviewDetails {
       reviewStatus
       reviewer {

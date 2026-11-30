@@ -65,6 +65,7 @@ export const createReviewDashboardColumns = ({
           row.original.lastName,
         )}
         isBookmarked={row.original.isApplicantFlagged}
+        hasRoleConflict={row.original.hasRoleConflict}
       />
     ),
   },

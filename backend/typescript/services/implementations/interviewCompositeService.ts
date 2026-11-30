@@ -8,6 +8,7 @@ import {
   literal,
   Transaction,
 } from "sequelize";
+import getApplicantsWithRoleConflict from "../../utilities/roleConflictUtils";
 import { sequelize } from "../../models";
 import Applicant from "../../models/applicant.model";
 import ApplicantRecord from "../../models/applicantRecord.model";
@@ -379,7 +380,13 @@ class InterviewCompositeService implements IInterviewCompositeService {
       const interviewScoreWhere = buildInterviewScoreWhere(filters);
 
       const applicantRecords = await ApplicantRecord.findAll({
-        attributes: ["id", "position", "status", "is_applicant_flagged"],
+        attributes: [
+          "id",
+          "applicant_id",
+          "position",
+          "status",
+          "is_applicant_flagged",
+        ],
         where: await buildInterviewDashboardWhere(view, filters),
         include: [
           ...buildDepartmentPositionInclude(filters),
@@ -441,7 +448,15 @@ class InterviewCompositeService implements IInterviewCompositeService {
         offset: (pageNumber - 1) * resultsPerPage,
       });
 
-      return applicantRecords.map(toInterviewDashboardRowDTO);
+      const conflictingApplicantIds = await getApplicantsWithRoleConflict(
+        applicantRecords.map((record) => record.applicant_id),
+      );
+      return applicantRecords.map((record) =>
+        toInterviewDashboardRowDTO(
+          record,
+          conflictingApplicantIds.has(record.applicant_id),
+        ),
+      );
     } catch (error: unknown) {
       Logger.error(
         `Failed to get interview dashboard. Reason = ${getErrorMessage(error)}`,
@@ -491,6 +506,7 @@ class InterviewCompositeService implements IInterviewCompositeService {
         {
           attributes: [
             "id",
+            "applicant_id",
             "position",
             "status",
             "skill_category",
@@ -554,7 +570,14 @@ class InterviewCompositeService implements IInterviewCompositeService {
         );
       }
 
-      return toInterviewDashboardSidePanelDTO(applicantRecord);
+      const conflictingApplicantIds = await getApplicantsWithRoleConflict([
+        applicantRecord.applicant_id,
+      ]);
+
+      return toInterviewDashboardSidePanelDTO(
+        applicantRecord,
+        conflictingApplicantIds.has(applicantRecord.applicant_id),
+      );
     } catch (error: unknown) {
       Logger.error(
         `Failed to get interview dashboard side panel for applicant record ${applicantRecordId}. Reason = ${getErrorMessage(

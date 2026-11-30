@@ -13,6 +13,7 @@ const interviewDashboardTypes = gql`
     position: String!
     applicationStatus: ApplicationStatus!
     isApplicantFlagged: Boolean!
+    hasRoleConflict: Boolean!
     interviewers: [InterviewDashboardInterviewerDTO!]!
     interviewScore: Int
   }
@@ -27,6 +28,7 @@ const interviewDashboardTypes = gql`
     applicationStatus: ApplicationStatus!
     skillCategory: SkillCategory
     isApplicantFlagged: Boolean!
+    hasRoleConflict: Boolean!
     isShortlistedForOffer: Boolean!
     interviewers: [UserDTO!]!
     interview: Interview

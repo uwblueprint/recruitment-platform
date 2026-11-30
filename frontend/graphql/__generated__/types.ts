@@ -223,6 +223,7 @@ export type InterviewDashboardRowDto = {
   applicantRecordId: Scalars['ID']['output'];
   applicationStatus: ApplicationStatus;
   firstName: Scalars['String']['output'];
+  hasRoleConflict: Scalars['Boolean']['output'];
   interviewScore?: Maybe<Scalars['Int']['output']>;
   interviewers: Array<InterviewDashboardInterviewerDto>;
   isApplicantFlagged: Scalars['Boolean']['output'];
@@ -234,6 +235,7 @@ export type InterviewDashboardSidePanelDto = {
   __typename?: 'InterviewDashboardSidePanelDTO';
   applicationStatus: ApplicationStatus;
   firstName: Scalars['String']['output'];
+  hasRoleConflict: Scalars['Boolean']['output'];
   interview?: Maybe<Interview>;
   interviewDate?: Maybe<Scalars['String']['output']>;
   interviewScore?: Maybe<Scalars['Int']['output']>;
@@ -1108,6 +1110,7 @@ export type ReviewDashboardRowDto = {
   applicationStatus: ApplicationStatus;
   choice: Scalars['Int']['output'];
   firstName: Scalars['String']['output'];
+  hasRoleConflict: Scalars['Boolean']['output'];
   isApplicantFlagged: Scalars['Boolean']['output'];
   lastName: Scalars['String']['output'];
   position: Scalars['String']['output'];
@@ -1121,6 +1124,7 @@ export type ReviewDashboardSidePanelDto = {
   academicYear: Scalars['String']['output'];
   applicationStatus: ApplicationStatus;
   firstName: Scalars['String']['output'];
+  hasRoleConflict: Scalars['Boolean']['output'];
   isApplicantFlagged: Scalars['Boolean']['output'];
   lastName: Scalars['String']['output'];
   position: Scalars['String']['output'];

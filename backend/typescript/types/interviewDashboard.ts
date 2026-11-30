@@ -30,6 +30,7 @@ export type InterviewDashboardRowDTO = {
   position: string;
   applicationStatus: ApplicationStatus;
   isApplicantFlagged: boolean;
+  hasRoleConflict: boolean;
   interviewers: InterviewDashboardInterviewerDTO[];
   interviewScore: number | null;
 };
@@ -44,6 +45,7 @@ export type InterviewDashboardSidePanelDTO = {
   applicationStatus: ApplicationStatus;
   skillCategory: SkillCategory | null;
   isApplicantFlagged: boolean;
+  hasRoleConflict: boolean;
   isShortlistedForOffer: boolean;
   interviewers: UserDTO[];
   interview: Interview | null;

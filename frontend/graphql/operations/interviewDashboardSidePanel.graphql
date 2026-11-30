@@ -9,6 +9,7 @@ query InterviewDashboardSidePanel($applicantRecordId: ID!) {
     applicationStatus
     skillCategory
     isApplicantFlagged
+    hasRoleConflict
     isShortlistedForOffer
     interviewers {
       firstName
