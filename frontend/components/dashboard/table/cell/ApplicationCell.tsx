@@ -1,6 +1,7 @@
 import { ErrorFilledIcon } from "@/components/icons/error-filled.icon";
 import BookmarkOutlined from "@mui/icons-material/BookmarkOutlined";
-import Tooltip from "@mui/material/Tooltip";
+import { useState } from "react";
+import { ConflictInfoDialogue } from "@/components/dashboard/common/ConflictInfoDialogue";
 
 const ROLE_CONFLICT_MESSAGE =
   "This applicant is interviewing for multiple roles. Reject one role before offering another.";
@@ -20,26 +21,32 @@ export const ApplicationCell = ({
   hasRoleConflict = false,
   onClick,
 }: ApplicationCellProps) => {
+  const [showRoleConflict, setShowRoleConflict] = useState(false);
+  const hasAnyConflict = hasConflict || hasRoleConflict;
+  const handleClick = hasRoleConflict
+    ? () => setShowRoleConflict(true)
+    : onClick;
+
   const content = (
     <>
-      {hasConflict && (
+      {hasAnyConflict && (
         <ErrorFilledIcon
           className="h-[15px] w-[15px] shrink-0"
-          label="Applicant has not responded"
+          label={hasRoleConflict ? "Applicant has a role conflict" : "Applicant has not responded"}
         />
       )}
       <span className="border-b border-current">{applicantName}</span>
     </>
   );
 
-  const name = onClick ? (
+  const name = handleClick ? (
     <button
       type="button"
       onClick={(event) => {
         event.stopPropagation();
-        onClick();
+        handleClick();
       }}
-      className={`inline-flex items-center gap-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue/30 ${hasConflict ? "text-error hover:text-red-900" : "hover:text-blue"}`}
+      className={`inline-flex items-center gap-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue/30 ${hasAnyConflict ? "text-error hover:text-red-900" : "hover:text-blue"}`}
     >
       {content}
     </button>
@@ -52,22 +59,18 @@ export const ApplicationCell = ({
       {isBookmarked && (
         <BookmarkOutlined sx={{ fontSize: 19 }} className="text-yellow-500" />
       )}
-      {hasRoleConflict && (
-        <Tooltip title={ROLE_CONFLICT_MESSAGE} arrow>
-          <button
-            type="button"
-            aria-label={ROLE_CONFLICT_MESSAGE}
-            onClick={(event) => event.stopPropagation()}
-            className="mr-2 inline-flex shrink-0 text-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue/30"
-          >
-            <ErrorFilledIcon
-              className="h-[15px] w-[15px]"
-              label="Applicant has a role conflict"
-            />
-          </button>
-        </Tooltip>
-      )}
       {name}
+      {showRoleConflict && (
+        <ConflictInfoDialogue
+          open
+          text={
+            hasConflict
+              ? `${ROLE_CONFLICT_MESSAGE} Additionally, ${applicantName} has not responded to interview invite.`
+              : ROLE_CONFLICT_MESSAGE
+          }
+          onClose={() => setShowRoleConflict(false)}
+        />
+      )}
     </span>
   );
 };
