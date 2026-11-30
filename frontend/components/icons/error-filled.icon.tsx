@@ -2,10 +2,12 @@ import { ReactElement } from "react";
 
 interface ErrorFilledIconProps {
   className?: string;
+  label?: string;
 }
 
 export const ErrorFilledIcon = ({
   className,
+  label = "Reviewer has a conflict",
 }: ErrorFilledIconProps): ReactElement => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
@@ -15,7 +17,7 @@ export const ErrorFilledIcon = ({
     fill="none"
     className={className}
     role="img"
-    aria-label="Reviewer has a conflict"
+    aria-label={label}
   >
     <path
       fill="currentColor"

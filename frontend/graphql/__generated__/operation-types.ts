@@ -85,7 +85,7 @@ export type InterviewDashboardQueryVariables = Exact<{
 }>;
 
 
-export type InterviewDashboardQuery = { interviewDashboard: Array<{ applicantRecordId: string, firstName: string, lastName: string, position: string, applicationStatus: Types.ApplicationStatus, isApplicantFlagged: boolean, interviewScore: number | null, interviewers: Array<{ interviewHasConflict: Types.InterviewConflict | null, userInfo: { id: string, firstName: string, lastName: string } }> }> };
+export type InterviewDashboardQuery = { interviewDashboard: Array<{ applicantRecordId: string, firstName: string, lastName: string, position: string, applicationStatus: Types.ApplicationStatus, isApplicantFlagged: boolean, hasRoleConflict: boolean, interviewScore: number | null, interviewers: Array<{ interviewHasConflict: Types.InterviewConflict | null, userInfo: { id: string, firstName: string, lastName: string } }> }> };
 
 export type InterviewDashboardCountsQueryVariables = Exact<{
   filters?: Types.InterviewDashboardFilters | null | undefined;
@@ -99,7 +99,7 @@ export type InterviewDashboardSidePanelQueryVariables = Exact<{
 }>;
 
 
-export type InterviewDashboardSidePanelQuery = { interviewDashboardSidePanel: { firstName: string, lastName: string, term: string, program: string, position: string, resumeUrl: string, applicationStatus: Types.ApplicationStatus, skillCategory: Types.SkillCategory | null, isApplicantFlagged: boolean, isShortlistedForOffer: boolean, interviewStatus: Types.InterviewStatus | null, interviewScore: number | null, interviewedApplicantRecordId: string | null, interviewDate: string | null, interviewers: Array<{ firstName: string, lastName: string }>, interview: { skill: number | null, passionFSG: number | null, teamPlayer: number | null, desireToLearn: number | null, comments: string | null } | null } };
+export type InterviewDashboardSidePanelQuery = { interviewDashboardSidePanel: { firstName: string, lastName: string, term: string, program: string, position: string, resumeUrl: string, applicationStatus: Types.ApplicationStatus, skillCategory: Types.SkillCategory | null, isApplicantFlagged: boolean, hasRoleConflict: boolean, isShortlistedForOffer: boolean, interviewStatus: Types.InterviewStatus | null, interviewScore: number | null, interviewedApplicantRecordId: string | null, interviewDate: string | null, interviewers: Array<{ firstName: string, lastName: string }>, interview: { skill: number | null, passionFSG: number | null, teamPlayer: number | null, desireToLearn: number | null, comments: string | null } | null } };
 
 export type InterviewGroupQueryVariables = Exact<{
   groupId: string | number;
@@ -288,7 +288,7 @@ export type ReviewDashboardQueryVariables = Exact<{
 }>;
 
 
-export type ReviewDashboardQuery = { reviewDashboard: Array<{ applicantRecordId: string, firstName: string, lastName: string, position: string, timesApplied: string, applicationStatus: Types.ApplicationStatus, choice: number, totalScore: number | null, isApplicantFlagged: boolean, reviewers: Array<{ reviewerHasConflict: boolean, userInfo: { id: string, firstName: string, lastName: string, email: string, position: string | null, role: Types.Role, isArchived: boolean } }> }> };
+export type ReviewDashboardQuery = { reviewDashboard: Array<{ applicantRecordId: string, firstName: string, lastName: string, position: string, timesApplied: string, applicationStatus: Types.ApplicationStatus, choice: number, totalScore: number | null, isApplicantFlagged: boolean, hasRoleConflict: boolean, reviewers: Array<{ reviewerHasConflict: boolean, userInfo: { id: string, firstName: string, lastName: string, email: string, position: string | null, role: Types.Role, isArchived: boolean } }> }> };
 
 export type ReviewDashboardApplicantRecordIdsQueryVariables = Exact<{
   sortBy?: Types.ReviewDashboardSortBy | null | undefined;
@@ -316,7 +316,7 @@ export type ReviewDashboardSidePanelQueryVariables = Exact<{
 }>;
 
 
-export type ReviewDashboardSidePanelQuery = { reviewDashboardSidePanel: { firstName: string, lastName: string, position: string, program: string, academicYear: string, resumeUrl: string, applicationStatus: Types.ApplicationStatus, skillCategory: Types.SkillCategory | null, shortlistedForInterview: boolean, isApplicantFlagged: boolean, reviewDetails: Array<{ reviewStatus: Types.ReviewStatus, reviewer: { id: string, firstName: string, lastName: string }, review: { passionFSG: number | null, teamPlayer: number | null, desireToLearn: number | null, skill: number | null, skillCategory: Types.SkillCategory | null, comments: string | null } | null }> } };
+export type ReviewDashboardSidePanelQuery = { reviewDashboardSidePanel: { firstName: string, lastName: string, position: string, program: string, academicYear: string, resumeUrl: string, applicationStatus: Types.ApplicationStatus, skillCategory: Types.SkillCategory | null, shortlistedForInterview: boolean, isApplicantFlagged: boolean, hasRoleConflict: boolean, reviewDetails: Array<{ reviewStatus: Types.ReviewStatus, reviewer: { id: string, firstName: string, lastName: string }, review: { passionFSG: number | null, teamPlayer: number | null, desireToLearn: number | null, skill: number | null, skillCategory: Types.SkillCategory | null, comments: string | null } | null }> } };
 
 export type ReviewedApplicantRecordsByApplicantRecordIdQueryVariables = Exact<{
   applicantRecordId: string | number;
