@@ -10,6 +10,7 @@ import { UserIcon } from "@/components/icons/user.icon";
 import { LogoutIcon } from "@/components/icons/logout.icon";
 import { ArrowDownIcon } from "@/components/icons/arrow-down.icon";
 import useDepartments from "@/APIClients/queries/useDepartments";
+import useCanSwitchDepartments from "@/hooks/useCanSwitchDepartments";
 import {
   DASHBOARD_ENUM,
   getDashboardHref,
@@ -18,6 +19,9 @@ import {
 interface NavbarButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   children: ReactNode;
 }
+
+const NAV_LINK_CLASS =
+  "whitespace-nowrap font-poppins text-base font-medium leading-6 text-neutral-800 hover:text-blue-500";
 
 const NavbarButton = ({ children, ...props }: NavbarButtonProps) => (
   <button
@@ -28,6 +32,65 @@ const NavbarButton = ({ children, ...props }: NavbarButtonProps) => (
     {children}
   </button>
 );
+
+interface RecruitmentMenuProps {
+  anchorEl: HTMLButtonElement | null;
+  onOpen: (anchorEl: HTMLButtonElement) => void;
+  onClose: () => void;
+}
+
+/** Superadmins' department switcher; links keep them on the current dashboard. */
+const RecruitmentMenu = ({ anchorEl, onOpen, onClose }: RecruitmentMenuProps) => {
+  const router = useRouter();
+  const { data: departments } = useDepartments();
+  const currentDashboard = router.pathname.endsWith(`/${DASHBOARD_ENUM.INTERVIEW}`)
+    ? DASHBOARD_ENUM.INTERVIEW
+    : DASHBOARD_ENUM.REVIEW;
+  const selectedDepartment =
+    typeof router.query.department === "string"
+      ? router.query.department
+      : undefined;
+  const isAllRolesSelected = router.pathname === getDashboardHref(currentDashboard);
+
+  return (
+    <div className="relative">
+      <NavbarButton
+        aria-expanded={Boolean(anchorEl)}
+        aria-controls={anchorEl ? "recruitment-popover" : undefined}
+        onClick={(event) => onOpen(event.currentTarget)}
+      >
+        Recruitment
+        <ArrowDownIcon className="h-2 w-3" />
+      </NavbarButton>
+
+      <NavbarPopover
+        id="recruitment-popover"
+        anchorEl={anchorEl}
+        onClose={onClose}
+      >
+        <div className="py-1.5">
+          <NavbarPopoverItem
+            href={getDashboardHref(currentDashboard)}
+            isSelected={isAllRolesSelected}
+            onClick={onClose}
+          >
+            All roles
+          </NavbarPopoverItem>
+          {departments?.map(({ slug, name }) => (
+            <NavbarPopoverItem
+              key={slug}
+              href={getDashboardHref(currentDashboard, slug)}
+              isSelected={selectedDepartment === slug}
+              onClick={onClose}
+            >
+              {name}
+            </NavbarPopoverItem>
+          ))}
+        </div>
+      </NavbarPopover>
+    </div>
+  );
+};
 
 export const Navbar = () => {
   const [recruitmentAnchor, setRecruitmentAnchor] = useState<HTMLButtonElement | null>(null);
@@ -43,15 +106,7 @@ export const Navbar = () => {
     ? `${authenticatedUser.firstName} ${authenticatedUser.lastName.charAt(0)}`
     : "User";
   const router = useRouter();
-  const { data: departments } = useDepartments();
-  const currentDashboard = router.pathname.endsWith(`/${DASHBOARD_ENUM.INTERVIEW}`)
-    ? DASHBOARD_ENUM.INTERVIEW
-    : DASHBOARD_ENUM.REVIEW;
-  const selectedDepartment =
-    typeof router.query.department === "string"
-      ? router.query.department
-      : undefined;
-  const isAllRolesSelected = router.pathname === getDashboardHref(currentDashboard);
+  const canSwitchDepartments = useCanSwitchDepartments();
 
   useEffect(() => {
     const handleRouteChange = () => {
@@ -86,48 +141,23 @@ export const Navbar = () => {
           <BlueprintWordmark />
         </Link>
 
-        <div className="relative">
-          <NavbarButton
-            aria-expanded={Boolean(recruitmentAnchor)}
-            aria-controls={recruitmentAnchor ? "recruitment-popover" : undefined}
-            onClick={(event) => setRecruitmentAnchor(event.currentTarget)}
-          >
-            Recruitment
-            <ArrowDownIcon className="h-2 w-3" />
-          </NavbarButton>
-
-          <NavbarPopover
-            id="recruitment-popover"
+        {canSwitchDepartments ? (
+          <RecruitmentMenu
             anchorEl={recruitmentAnchor}
+            onOpen={setRecruitmentAnchor}
             onClose={closeMenus}
-          >
-            <div className="py-1.5">
-              <NavbarPopoverItem
-                href={getDashboardHref(currentDashboard)}
-                isSelected={isAllRolesSelected}
-                onClick={closeMenus}
-              >
-                All roles
-              </NavbarPopoverItem>
-              {departments?.map(({ slug, name }) => (
-                <NavbarPopoverItem
-                  key={slug}
-                  href={getDashboardHref(currentDashboard, slug)}
-                  isSelected={selectedDepartment === slug}
-                  onClick={closeMenus}
-                >
-                  {name}
-                </NavbarPopoverItem>
-              ))}
-            </div>
-          </NavbarPopover>
-        </div>
+          />
+        ) : (
+          <Link href={getDashboardHref(DASHBOARD_ENUM.REVIEW)} className={NAV_LINK_CLASS}>
+            Recruitment
+          </Link>
+        )}
 
-        <Link href="/admin/management" className="whitespace-nowrap font-poppins text-base font-medium leading-6 text-neutral-800 hover:text-blue-500">
+        <Link href="/admin/management" className={NAV_LINK_CLASS}>
           Management
         </Link>
 
-        <Link href="/admin/interview-invites" className="whitespace-nowrap font-poppins text-base font-medium leading-6 text-neutral-800 hover:text-blue-500">
+        <Link href="/admin/interview-invites" className={NAV_LINK_CLASS}>
           Interview invite
         </Link>
       </div>

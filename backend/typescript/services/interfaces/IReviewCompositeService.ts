@@ -89,10 +89,12 @@ interface IReviewCompositeService {
   /**
    * Fetches the shared filter options used by applicant dashboards.
    * @param department optional department to scope position options
+   * @param allowedPositions if set, only these positions are offered
    * @returns DashboardFilterOptionsDTO with all filter options
    */
   getDashboardFilterOptions(
     department?: string,
+    allowedPositions?: string[],
   ): Promise<DashboardFilterOptionsDTO>;
 }
 
