@@ -14,6 +14,7 @@ import {
   DASHBOARD_ENUM,
   getDashboardHref,
 } from "@/components/dashboard/common/DashboardSwitcher";
+import { Role } from "@/graphql/typeUtils";
 
 interface NavbarButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   children: ReactNode;
@@ -130,6 +131,12 @@ export const Navbar = () => {
         <Link href="/admin/interview-invites" className="whitespace-nowrap font-poppins text-base font-medium leading-6 text-neutral-800 hover:text-blue-500">
           Interview invite
         </Link>
+
+        {authenticatedUser?.role === Role.SuperAdmin && (
+          <Link href="/admin/term-settings" className="whitespace-nowrap font-poppins text-base font-medium leading-6 text-neutral-800 hover:text-blue-500">
+            Term Settings
+          </Link>
+        )}
       </div>
 
       <div className="relative">

@@ -11,6 +11,13 @@ export type AdminCommentsByApplicantRecordIdQueryVariables = Exact<{
 
 export type AdminCommentsByApplicantRecordIdQuery = { adminCommentsByApplicantRecordId: Array<{ id: string, userId: string, applicantRecordId: string, comment: string, createdAt: string, updatedAt: string }> };
 
+export type AdvanceTermCycleMutationVariables = Exact<{
+  input: Types.AdvanceTermCycleInput;
+}>;
+
+
+export type AdvanceTermCycleMutation = { advanceTermCycle: { term: string, position: string, department: string | null, step: number, stage: string, stepTitle: string, nextAction: string | null, interviewStart: string | null, interviewEnd: string | null, applicationCount: number, reviewerCount: number, selectedCount: number, interviewerCount: number } };
+
 export type ApplicationQueryVariables = Exact<{
   applicantRecordId: string | number;
 }>;
@@ -46,6 +53,14 @@ export type CanReviewApplicantQueryVariables = Exact<{
 
 
 export type CanReviewApplicantQuery = { canReviewApplicant: boolean };
+
+export type CleanupTermMutationVariables = Exact<{
+  term: string;
+  confirmation: string;
+}>;
+
+
+export type CleanupTermMutation = { cleanupTerm: number };
 
 export type CreateAdminCommentMutationVariables = Exact<{
   adminComment: Types.CreateAdminCommentDto;
@@ -365,6 +380,18 @@ export type TeamsDashboardQueryVariables = Exact<{
 
 
 export type TeamsDashboardQuery = { teamsDashboard: Array<{ id: string, projectName: string, isArchived: boolean, members: Array<{ id: string, firstName: string, lastName: string, role: string | null, joined: string | null, termsOnProject: string, isArchived: boolean }> }> };
+
+export type TermCyclesQueryVariables = Exact<{
+  term: string;
+}>;
+
+
+export type TermCyclesQuery = { termCycles: Array<{ term: string, position: string, department: string | null, step: number, stage: string, stepTitle: string, nextAction: string | null, interviewStart: string | null, interviewEnd: string | null, applicationCount: number, reviewerCount: number, selectedCount: number, interviewerCount: number }> };
+
+export type TermSettingsTermsQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type TermSettingsTermsQuery = { termSettingsTerms: Array<string> };
 
 export type UpdateAdminCommentMutationVariables = Exact<{
   id: string | number;
