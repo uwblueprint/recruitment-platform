@@ -1,5 +1,5 @@
 import Project from "../../models/project.model";
-import { ProjectDTO } from "../../types";
+import { ProjectDTO, UpdateProjectDTO } from "../../types";
 import { toProjectDTO } from "../../utilities/dtoUtils";
 import { getErrorMessage } from "../../utilities/errorUtils";
 import logger from "../../utilities/logger";
@@ -20,6 +20,35 @@ class ProjectService implements IProjectService {
     } catch (error: unknown) {
       Logger.error(
         `Failed to get projects. Reason = ${getErrorMessage(error)}`,
+      );
+      throw error;
+    }
+  }
+
+  async updateProject(
+    id: string,
+    project: UpdateProjectDTO,
+  ): Promise<ProjectDTO> {
+    try {
+      const existingProject = await Project.findByPk(id);
+
+      if (!existingProject) {
+        throw new Error(`Project id ${id} not found`);
+      }
+
+      await existingProject.update({
+        ...(project.projectName !== undefined && {
+          project_name: project.projectName,
+        }),
+        ...(project.isArchived !== undefined && {
+          is_archived: project.isArchived,
+        }),
+      });
+
+      return toProjectDTO(existingProject);
+    } catch (error: unknown) {
+      Logger.error(
+        `Failed to update project. Reason = ${getErrorMessage(error)}`,
       );
       throw error;
     }
