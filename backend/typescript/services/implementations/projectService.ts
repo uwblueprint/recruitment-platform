@@ -30,24 +30,22 @@ class ProjectService implements IProjectService {
     project: UpdateProjectDTO,
   ): Promise<ProjectDTO> {
     try {
-      const updateResult = await Project.update(
-        {
-          ...(project.projectName !== undefined && {
-            project_name: project.projectName,
-          }),
-          ...(project.isArchived !== undefined && {
-            is_archived: project.isArchived,
-          }),
-        },
-        { where: { id }, returning: true },
-      );
+      const existingProject = await Project.findByPk(id);
 
-      if (!updateResult[0]) {
+      if (!existingProject) {
         throw new Error(`Project id ${id} not found`);
       }
 
-      const [, [updatedProject]] = updateResult;
-      return toProjectDTO(updatedProject);
+      await existingProject.update({
+        ...(project.projectName !== undefined && {
+          project_name: project.projectName,
+        }),
+        ...(project.isArchived !== undefined && {
+          is_archived: project.isArchived,
+        }),
+      });
+
+      return toProjectDTO(existingProject);
     } catch (error: unknown) {
       Logger.error(
         `Failed to update project. Reason = ${getErrorMessage(error)}`,
