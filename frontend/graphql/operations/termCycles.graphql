@@ -1,0 +1,17 @@
+query TermCycles($term: String!) {
+  termCycles(term: $term) {
+    term
+    position
+    department
+    step
+    stage
+    stepTitle
+    nextAction
+    interviewStart
+    interviewEnd
+    applicationCount
+    reviewerCount
+    selectedCount
+    interviewerCount
+  }
+}
