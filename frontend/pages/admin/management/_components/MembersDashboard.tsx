@@ -15,43 +15,72 @@ import { Button } from "@/components/common/Button";
 import PersonAddAltOutlined from "@mui/icons-material/PersonAddAltOutlined";
 import useMembersDashboard from "./hooks/useMembersDashboard";
 import type { MemberActionCallbacks } from "./columns/MemberActionsCell";
+import useDeleteUser from "@/APIClients/mutations/useDeleteUser";
+import { DeleteMemberDialogue } from "./dialogues/DeleteMemberDialogue";
 
 const DEFAULT_RESULTS_PER_PAGE = 25;
 const SEARCH_DEBOUNCE_MS = 500;
 
-export const MembersDashboard = ({ onDelete }: MemberActionCallbacks) => {
+export const MembersDashboard = () => {
   const [selectedMemberId, setSelectedMemberId] = useState<string>();
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
-  const handleDelete = useCallback(
-    (member: Member) => {
-      // Connect the member deletion mutation through this callback.
-      if (!onDelete) return;
-      onDelete(member);
-      setRowSelection({});
-      setSelectedMemberId(undefined);
-    },
-    [onDelete]
-  );
+  const [memberToDelete, setMemberToDelete] = useState<Member | null>(null);
+  const {
+    mutate: deleteUser,
+    loading: isDeleting,
+    error: deleteError,
+    reset: resetDelete,
+  } = useDeleteUser();
+
+  const handleDelete = useCallback((member: Member) => {
+    setMemberToDelete(member);
+  }, []);
+
+  const handleConfirmDelete = async () => {
+    if (!memberToDelete) return;
+    try {
+      await deleteUser({ variables: { id: memberToDelete.id } });
+    } catch {
+      return;
+    }
+    if (selectedMemberId === memberToDelete.id) setSelectedMemberId(undefined);
+    setRowSelection({});
+    setMemberToDelete(null);
+  };
+
+  const handleCloseDeleteDialogue = () => {
+    if (isDeleting) return;
+    setMemberToDelete(null);
+    resetDelete();
+  };
+
   const columns = useMemo(
     () => createMembersDashboardColumns({ onDelete: handleDelete }),
-    [handleDelete]
+    [handleDelete],
   );
   const [pageNumber, setPageNumber] = useState(1);
   const [resultsPerPage, setResultsPerPage] = useState(
-    DEFAULT_RESULTS_PER_PAGE
+    DEFAULT_RESULTS_PER_PAGE,
   );
   const [search, setSearch] = useState("");
   const [selectedFilters, setSelectedFilters] = useState<SelectedFilters>({});
   const debouncedSearch = useDebouncedValue(search, SEARCH_DEBOUNCE_MS);
-  const { data: positions, error: positionsError } = usePositions({ isArchived: false });
-  const { data: projects, error: projectsError } = useProjects({ isArchived: false });
+  const { data: positions, error: positionsError } = usePositions({
+    isArchived: false,
+  });
+  const { data: projects, error: projectsError } = useProjects({
+    isArchived: false,
+  });
   const filterCategories = useMemo(
     () => [
       {
         key: "role",
         label: "Role",
         error: positionsError ? "Failed to load role filters." : undefined,
-        options: (positions ?? []).map(({ title }) => ({ value: title, label: title })),
+        options: (positions ?? []).map(({ title }) => ({
+          value: title,
+          label: title,
+        })),
       },
       {
         key: "team",
@@ -64,7 +93,7 @@ export const MembersDashboard = ({ onDelete }: MemberActionCallbacks) => {
       },
       { key: "status", label: "Status", options: MEMBER_STATUS_OPTIONS },
     ],
-    [positions, projects, positionsError, projectsError]
+    [positions, projects, positionsError, projectsError],
   );
   const backendFilters = useMemo(
     (): MembersDashboardFilters => ({
@@ -75,12 +104,12 @@ export const MembersDashboard = ({ onDelete }: MemberActionCallbacks) => {
         ? selectedFilters.status
         : undefined,
     }),
-    [debouncedSearch, selectedFilters]
+    [debouncedSearch, selectedFilters],
   );
   const { rows, isLoading, error, refetch } = useMembersDashboard(
     pageNumber,
     resultsPerPage,
-    backendFilters
+    backendFilters,
   );
 
   const handleResultsPerPageChange = (value: number) => {
@@ -94,7 +123,7 @@ export const MembersDashboard = ({ onDelete }: MemberActionCallbacks) => {
   };
   const handleFilterCategoryChange = (
     categoryKey: string,
-    values: string[]
+    values: string[],
   ) => {
     setSelectedFilters((previous) => ({ ...previous, [categoryKey]: values }));
     setPageNumber(1);
@@ -104,7 +133,7 @@ export const MembersDashboard = ({ onDelete }: MemberActionCallbacks) => {
     setSelectedFilters((previous) => ({
       ...previous,
       [categoryKey]: (previous[categoryKey] ?? []).filter(
-        (item) => item !== value
+        (item) => item !== value,
       ),
     }));
     setPageNumber(1);
@@ -180,6 +209,15 @@ export const MembersDashboard = ({ onDelete }: MemberActionCallbacks) => {
         memberId={selectedMemberId}
         onClose={() => setSelectedMemberId(undefined)}
         onDelete={handleDelete}
+      />
+      <DeleteMemberDialogue
+        open={memberToDelete !== null}
+        isSubmitting={isDeleting}
+        errorText={
+          deleteError ? "Failed to delete member. Please try again." : undefined
+        }
+        onClose={handleCloseDeleteDialogue}
+        onConfirm={handleConfirmDelete}
       />
     </div>
   );
