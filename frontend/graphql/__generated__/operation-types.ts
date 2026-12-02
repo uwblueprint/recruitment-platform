@@ -68,6 +68,13 @@ export type DeleteAdminCommentByIdMutationVariables = Exact<{
 
 export type DeleteAdminCommentByIdMutation = { deleteAdminCommentById: { id: string } };
 
+export type DeleteUserByIdMutationVariables = Exact<{
+  id: string | number;
+}>;
+
+
+export type DeleteUserByIdMutation = { deleteUserById: string | null };
+
 export type InterviewApplicationQueryVariables = Exact<{
   applicantRecordId: string | number;
 }>;
