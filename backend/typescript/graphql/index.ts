@@ -23,8 +23,10 @@ import reviewPageResolvers from "./resolvers/reviewPageResolvers";
 import userResolvers from "./resolvers/userResolvers";
 import positionResolvers from "./resolvers/positionResolvers";
 import projectResolvers from "./resolvers/projectResolvers";
+import departmentResolvers from "./resolvers/departmentResolvers";
 import projectType from "./types/projectType";
 import positionType from "./types/positionType";
+import departmentType from "./types/departmentType";
 import adminCommentType from "./types/adminCommentType";
 import applicantRecordType from "./types/applicantRecordType";
 import authType from "./types/authType";
@@ -47,6 +49,7 @@ import interviewPageResolvers from "./resolvers/interviewPageResolvers";
 import interviewDashboardResolvers from "./resolvers/interviewDashboardResolvers";
 import interviewInvitesDashboardResolvers from "./resolvers/interviewInvitesDashboardResolvers";
 import membersDashboardType from "./types/membersDashboardType";
+import teamsDashboardType from "./types/teamsDashboardType";
 import managementCompositeResolvers from "./resolvers/managementCompositeResolvers";
 
 const query = gql`
@@ -83,6 +86,8 @@ const executableSchema = makeExecutableSchema({
     positionType,
     projectType,
     membersDashboardType,
+    teamsDashboardType,
+    departmentType,
   ],
   resolvers: merge(
     { Upload: GraphQLUpload },
@@ -98,6 +103,7 @@ const executableSchema = makeExecutableSchema({
     userResolvers,
     positionResolvers,
     projectResolvers,
+    departmentResolvers,
     interviewDelegationResolvers,
     interviewGroupResolvers,
     interviewPageResolvers,
@@ -126,6 +132,7 @@ const graphQLMiddlewares = {
     users: authorizedByAdmin(),
     positions: authorizedByAdmin(),
     projects: authorizedByAdmin(),
+    departments: authorizedByAdmin(),
     adminCommentsByApplicantRecordId: authorizedByAdmin(),
     adminCommentById: authorizedByAdmin(),
     reviewedApplicantRecord: isAuthorizedForApplicantReview({
@@ -152,6 +159,7 @@ const graphQLMiddlewares = {
     interviewApplication: isAuthorizedForInterviewByApplicantRecord(),
     reviewDashboard: authorizedByAdmin(),
     reviewDashboardCounts: authorizedByAdmin(),
+    reviewDashboardApplicantRecordIds: authorizedByAdmin(),
     reviewDashboardSidePanel: authorizedByAdmin(),
     dashboardFilterOptions: authorizedByAdmin(),
     reviewDashboardCSV: authorizedByAdmin(),
@@ -163,6 +171,7 @@ const graphQLMiddlewares = {
     interviewUnmatchedApplicants: authorizedByAdmin(),
     membersDashboard: authorizedByAdmin(),
     membersDashboardCount: authorizedByAdmin(),
+    teamsDashboard: authorizedByAdmin(),
     membersDashboardSidePanel: authorizedByAdmin(),
   },
   Mutation: {
@@ -185,7 +194,9 @@ const graphQLMiddlewares = {
     reassignReviewer: authorizedByAdmin(),
     reassignInterviewer: authorizedByAdmin(),
     bulkUpdateApplicantRecordsStatus: authorizedByAdmin(),
+    populateApplicantRecords: authorizedByAdmin(),
     sendRejectionEmails: authorizedByAdmin(),
+    sendOfferEmails: authorizedByAdmin(),
     updateApplicantRecordIsApplicantFlagged: authorizedByAdmin(),
     updateApplicantRecordShortlistedForInterview: authorizedByAdmin(),
     createReviewedApplicantRecord: authorizedByAdmin(),

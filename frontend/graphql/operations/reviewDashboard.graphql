@@ -35,5 +35,6 @@ query ReviewDashboard(
     }
     totalScore
     isApplicantFlagged
+    hasRoleConflict
   }
 }

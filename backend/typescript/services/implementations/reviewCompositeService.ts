@@ -1,4 +1,5 @@
 import { Op, Order, OrderItem, WhereOptions, col, literal } from "sequelize";
+import getApplicantsWithRoleConflict from "../../utilities/roleConflictUtils";
 import Applicant from "../../models/applicant.model";
 import ApplicantRecord from "../../models/applicantRecord.model";
 import ReviewedApplicantRecord from "../../models/reviewedApplicantRecord.model";
@@ -30,6 +31,7 @@ import {
 } from "../../utilities/dtoUtils";
 import {
   buildApplicantRecordWhere,
+  buildDepartmentPositionInclude,
   buildApplicantWhere,
 } from "../../utilities/dashboardFilterUtils";
 import { getErrorMessage } from "../../utilities/errorUtils";
@@ -233,6 +235,7 @@ class ReviewCompositeService implements IReviewCompositeService {
         attributes: { exclude: ["createdAt", "updatedAt"] },
         where: { ...buildApplicantRecordWhere(filters), ...viewWhere },
         include: [
+          ...buildDepartmentPositionInclude(filters),
           {
             attributes: { exclude: ["updatedAt"] },
             model: ReviewedApplicantRecord,
@@ -258,7 +261,15 @@ class ReviewCompositeService implements IReviewCompositeService {
         limit: perPage,
         offset: offsetRow,
       });
-      return applicantRecords.map(toReviewDashboardRowDTO);
+      const conflictingApplicantIds = await getApplicantsWithRoleConflict(
+        applicantRecords.map((record) => record.applicant_id),
+      );
+      return applicantRecords.map((record) =>
+        toReviewDashboardRowDTO(
+          record,
+          conflictingApplicantIds.has(record.applicant_id),
+        ),
+      );
     } catch (error: unknown) {
       Logger.error(
         `Failed to get dashboard. Reason = ${getErrorMessage(error)}`,
@@ -317,6 +328,7 @@ class ReviewCompositeService implements IReviewCompositeService {
           ...(await buildReviewDashboardViewWhere(view)),
         },
         include: [
+          ...buildDepartmentPositionInclude(filters),
           {
             model: Applicant,
             attributes: [],
@@ -345,6 +357,7 @@ class ReviewCompositeService implements IReviewCompositeService {
         attributes: ["id"],
         where: buildApplicantRecordWhere(filters),
         include: [
+          ...buildDepartmentPositionInclude(filters),
           {
             // Joined with no attributes so the ORDER BY can reference
             // applicant columns without fetching them.
@@ -397,9 +410,14 @@ class ReviewCompositeService implements IReviewCompositeService {
         attributes: ["applicant_record_id", "reviewer_id", "status", "review"],
       });
 
+      const conflictingApplicantIds = await getApplicantsWithRoleConflict([
+        applicantRecord.applicant_id,
+      ]);
+
       return toReviewDashboardSidePanelDTO(
         applicantRecord,
         reviewedApplicantRecords,
+        conflictingApplicantIds.has(applicantRecord.applicant_id),
       );
     } catch (error: unknown) {
       Logger.error(
@@ -412,13 +430,13 @@ class ReviewCompositeService implements IReviewCompositeService {
   }
 
   async getDashboardFilterOptions(
-    // department filtering not yet supported — reserved for future use
-    _department?: string,
+    department?: string,
   ): Promise<DashboardFilterOptionsDTO> {
     try {
       const positionRecords = await Position.findAll({
         where: {
           is_archived: false,
+          ...(department ? { department } : {}),
         },
       });
 

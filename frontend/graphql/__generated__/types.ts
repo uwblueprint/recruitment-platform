@@ -137,6 +137,12 @@ export enum DashboardView {
   Shortlisted = 'SHORTLISTED'
 }
 
+export type DepartmentDto = {
+  __typename?: 'DepartmentDTO';
+  name: Scalars['String']['output'];
+  slug: Scalars['String']['output'];
+};
+
 export type EntityRequestDto = {
   boolField: Scalars['Boolean']['input'];
   contentType?: InputMaybe<Scalars['String']['input']>;
@@ -198,6 +204,7 @@ export type InterviewDashboardCountsDto = {
 export type InterviewDashboardFilters = {
   applicationStatuses?: InputMaybe<Array<ApplicationStatus>>;
   bookmarked?: InputMaybe<Scalars['Boolean']['input']>;
+  department?: InputMaybe<Scalars['String']['input']>;
   positions?: InputMaybe<Array<Scalars['String']['input']>>;
   scoreRanges?: InputMaybe<Array<Scalars['String']['input']>>;
   search?: InputMaybe<Scalars['String']['input']>;
@@ -216,6 +223,7 @@ export type InterviewDashboardRowDto = {
   applicantRecordId: Scalars['ID']['output'];
   applicationStatus: ApplicationStatus;
   firstName: Scalars['String']['output'];
+  hasRoleConflict: Scalars['Boolean']['output'];
   interviewScore?: Maybe<Scalars['Int']['output']>;
   interviewers: Array<InterviewDashboardInterviewerDto>;
   isApplicantFlagged: Scalars['Boolean']['output'];
@@ -227,6 +235,7 @@ export type InterviewDashboardSidePanelDto = {
   __typename?: 'InterviewDashboardSidePanelDTO';
   applicationStatus: ApplicationStatus;
   firstName: Scalars['String']['output'];
+  hasRoleConflict: Scalars['Boolean']['output'];
   interview?: Maybe<Interview>;
   interviewDate?: Maybe<Scalars['String']['output']>;
   interviewScore?: Maybe<Scalars['Int']['output']>;
@@ -417,6 +426,7 @@ export type Mutation = {
   login: AuthDto;
   loginWithGoogle: AuthDto;
   logout?: Maybe<Scalars['ID']['output']>;
+  populateApplicantRecords: PopulateApplicantRecordsResult;
   reassignInterviewer: InterviewDelegationDto;
   reassignReviewer: ReviewedApplicantRecordDto;
   refresh: Scalars['String']['output'];
@@ -424,6 +434,7 @@ export type Mutation = {
   reportInterviewConflict: InterviewedApplicantRecord;
   reportReviewConflict: ReviewedApplicantRecordDto;
   resetPassword: Scalars['Boolean']['output'];
+  sendOfferEmails: RejectionEmailResult;
   sendRejectionEmails: RejectionEmailResult;
   submitInterviewScores: InterviewedApplicantRecord;
   updateAdminComment: AdminCommentDto;
@@ -582,6 +593,11 @@ export type MutationLogoutArgs = {
 };
 
 
+export type MutationPopulateApplicantRecordsArgs = {
+  term: Scalars['String']['input'];
+};
+
+
 export type MutationReassignInterviewerArgs = {
   applicantRecordId: Scalars['ID']['input'];
   newInterviewerId: Scalars['ID']['input'];
@@ -621,6 +637,11 @@ export type MutationReportReviewConflictArgs = {
 
 export type MutationResetPasswordArgs = {
   email: Scalars['String']['input'];
+};
+
+
+export type MutationSendOfferEmailsArgs = {
+  ids: Array<Scalars['ID']['input']>;
 };
 
 
@@ -715,6 +736,14 @@ export type MutationUploadInterviewNotesArgs = {
   interviewedApplicantRecordId: Scalars['ID']['input'];
 };
 
+export type PopulateApplicantRecordsResult = {
+  __typename?: 'PopulateApplicantRecordsResult';
+  applicantRecordsCreated: Scalars['Int']['output'];
+  applicantsCreated: Scalars['Int']['output'];
+  skippedExistingEmails: Array<Scalars['String']['output']>;
+  term: Scalars['String']['output'];
+};
+
 export type PositionDto = {
   __typename?: 'PositionDTO';
   isArchived: Scalars['Boolean']['output'];
@@ -738,6 +767,7 @@ export type Query = {
   canAccessInterviewGroup: Scalars['Boolean']['output'];
   canReviewApplicant: Scalars['Boolean']['output'];
   dashboardFilterOptions: DashboardFilterOptionsDto;
+  departments: Array<DepartmentDto>;
   entities: Array<EntityResponseDto>;
   entitiesCSV: Scalars['String']['output'];
   entity: EntityResponseDto;
@@ -776,6 +806,7 @@ export type Query = {
   simpleEntities: Array<SimpleEntityResponseDto>;
   simpleEntitiesCSV: Scalars['String']['output'];
   simpleEntity: SimpleEntityResponseDto;
+  teamsDashboard: Array<TeamsDashboardTeamDto>;
   userByEmail: UserDto;
   userById: UserDto;
   users: Array<UserDto>;
@@ -994,6 +1025,11 @@ export type QuerySimpleEntityArgs = {
 };
 
 
+export type QueryTeamsDashboardArgs = {
+  isArchived?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+
 export type QueryUserByEmailArgs = {
   email: Scalars['String']['input'];
 };
@@ -1047,6 +1083,7 @@ export type ReviewDashboardCountsDto = {
 export type ReviewDashboardFilters = {
   applicationStatuses?: InputMaybe<Array<ApplicationStatus>>;
   bookmarked?: InputMaybe<Scalars['Boolean']['input']>;
+  department?: InputMaybe<Scalars['String']['input']>;
   positions?: InputMaybe<Array<Scalars['String']['input']>>;
   scoreRanges?: InputMaybe<Array<Scalars['String']['input']>>;
   search?: InputMaybe<Scalars['String']['input']>;
@@ -1073,6 +1110,7 @@ export type ReviewDashboardRowDto = {
   applicationStatus: ApplicationStatus;
   choice: Scalars['Int']['output'];
   firstName: Scalars['String']['output'];
+  hasRoleConflict: Scalars['Boolean']['output'];
   isApplicantFlagged: Scalars['Boolean']['output'];
   lastName: Scalars['String']['output'];
   position: Scalars['String']['output'];
@@ -1086,6 +1124,7 @@ export type ReviewDashboardSidePanelDto = {
   academicYear: Scalars['String']['output'];
   applicationStatus: ApplicationStatus;
   firstName: Scalars['String']['output'];
+  hasRoleConflict: Scalars['Boolean']['output'];
   isApplicantFlagged: Scalars['Boolean']['output'];
   lastName: Scalars['String']['output'];
   position: Scalars['String']['output'];
@@ -1189,6 +1228,25 @@ export enum SkillCategory {
   Junior = 'JUNIOR',
   Senior = 'SENIOR'
 }
+
+export type TeamsDashboardMemberDto = {
+  __typename?: 'TeamsDashboardMemberDTO';
+  firstName: Scalars['String']['output'];
+  id: Scalars['ID']['output'];
+  isArchived: Scalars['Boolean']['output'];
+  joined?: Maybe<Scalars['String']['output']>;
+  lastName: Scalars['String']['output'];
+  role?: Maybe<Scalars['String']['output']>;
+  termsOnProject: Scalars['String']['output'];
+};
+
+export type TeamsDashboardTeamDto = {
+  __typename?: 'TeamsDashboardTeamDTO';
+  id: Scalars['ID']['output'];
+  isArchived: Scalars['Boolean']['output'];
+  members: Array<TeamsDashboardMemberDto>;
+  projectName: Scalars['String']['output'];
+};
 
 export type UnmatchedApplicantDto = {
   __typename?: 'UnmatchedApplicantDTO';

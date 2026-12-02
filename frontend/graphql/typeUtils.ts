@@ -127,6 +127,7 @@ export {
   ApplicationDocument,
   InterviewDashboardSidePanelDocument,
   BulkUpdateApplicantRecordsStatusDocument,
+  SendOfferEmailsDocument,
   SendRejectionEmailsDocument,
   InterviewedApplicantsByUserIdDocument,
   InterviewedPairingsByUserIdDocument,
@@ -151,6 +152,7 @@ export {
   ReviewDashboardCsvDocument,
   ReviewDashboardSidePanelDocument,
   DashboardFilterOptionsDocument,
+  DepartmentsDocument,
   UpdateApplicantRecordStatusDocument,
   SubmitInterviewScoresDocument,
   UpdateInterviewGroupDocument,
@@ -179,6 +181,8 @@ export type {
   ApplicationQuery,
   ApplicationQueryVariables,
   BulkUpdateApplicantRecordsStatusMutation,
+  SendOfferEmailsMutation,
+  SendOfferEmailsMutationVariables,
   SendRejectionEmailsMutation,
   SendRejectionEmailsMutationVariables,
   BulkUpdateApplicantRecordsStatusMutationVariables,
@@ -234,6 +238,8 @@ export type {
   ReviewDashboardSidePanelQueryVariables,
   DashboardFilterOptionsQuery,
   DashboardFilterOptionsQueryVariables,
+  DepartmentsQuery,
+  DepartmentsQueryVariables,
   UpdateApplicantRecordStatusMutation,
   UpdateApplicantRecordStatusMutationVariables,
   SubmitInterviewScoresMutation,
@@ -366,6 +372,10 @@ export type DashboardFilterOptionsResult = OperationField<
   "dashboardFilterOptions"
 >;
 
+export type DepartmentResult = ArrayElement<
+  OperationField<Operations.DepartmentsQuery, "departments">
+>;
+
 export type ReviewedApplicantResult = ArrayElement<
   OperationField<
     Operations.ReviewedApplicantsByUserIdQuery,
@@ -420,6 +430,12 @@ export type {
 export type MembersDashboardResult = ArrayElement<
   OperationField<Operations.MembersDashboardQuery, "membersDashboard">
 >;
+
+export { TeamsDashboardDocument } from "./__generated__/graphql";
+export type {
+  TeamsDashboardQuery,
+  TeamsDashboardQueryVariables,
+} from "./__generated__/operation-types";
 
 export { CanReviewApplicantDocument } from "./__generated__/graphql";
 

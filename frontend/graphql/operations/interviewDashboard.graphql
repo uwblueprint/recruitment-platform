@@ -20,6 +20,7 @@ query InterviewDashboard(
     position
     applicationStatus
     isApplicantFlagged
+    hasRoleConflict
     interviewers {
       userInfo {
         id

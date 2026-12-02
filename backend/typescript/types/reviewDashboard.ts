@@ -46,6 +46,7 @@ export type ReviewDashboardRowDTO = {
   reviewers: ReviewDashboardReviewerDTO[];
   totalScore: number | null;
   isApplicantFlagged: boolean;
+  hasRoleConflict: boolean;
 };
 
 export type ReviewDashboardSidePanelDTO = {
@@ -60,6 +61,7 @@ export type ReviewDashboardSidePanelDTO = {
   reviewDetails: ReviewDetails[];
   shortlistedForInterview: boolean;
   isApplicantFlagged: boolean;
+  hasRoleConflict: boolean;
 };
 
 export type FilterOption = {
@@ -79,6 +81,7 @@ export type DashboardFilterOptionsDTO = {
 export type DashboardFilters = {
   /** Free text matched case-insensitively against the applicant's full name. */
   search?: string;
+  department?: string;
   positions?: string[];
   applicationStatuses?: ApplicationStatus[];
   skillCategories?: SkillCategory[];
