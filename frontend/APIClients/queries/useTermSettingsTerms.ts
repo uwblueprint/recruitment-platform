@@ -5,9 +5,9 @@ import {
 } from "@/graphql/typeUtils";
 
 export default function useTermSettingsTerms() {
-  const { data, loading, error } = useQuery<TermSettingsTermsQuery>(
+  const { data, loading, error, refetch } = useQuery<TermSettingsTermsQuery>(
     TermSettingsTermsDocument,
     { fetchPolicy: "network-only", context: { refreshAuth: true } }
   );
-  return { data: data?.termSettingsTerms, loading, error };
+  return { data: data?.termSettingsTerms, loading, error, refetch };
 }

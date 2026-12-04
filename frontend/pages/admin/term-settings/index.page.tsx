@@ -1,7 +1,10 @@
 import { useState } from "react";
 import { NextPageWithLayout } from "../../_app.page";
 import { getSuperAdminLayout } from "@/components/layouts/AdminLayout";
+import { Button } from "@/components/common/Button";
+import { Loading } from "@/components/common/Loading";
 import { Toast } from "@/components/common/Toast";
+import { Tab, Tabs } from "@/components/dashboard/common/Tabs";
 import useTermSettingsTerms from "@/APIClients/queries/useTermSettingsTerms";
 import useTermCycles from "@/APIClients/queries/useTermCycles";
 import useAdvanceTermCycle from "@/APIClients/mutations/useAdvanceTermCycle";
@@ -10,6 +13,7 @@ import useDepartments from "@/APIClients/queries/useDepartments";
 import type { TermCycleResult } from "@/graphql/typeUtils";
 import { ActionDialog, type DialogTarget } from "./_components/ActionDialog";
 import { RoleCard } from "./_components/RoleCard";
+import { TermSelector } from "./_components/TermSelector";
 
 const messageOf = (e: unknown) =>
   e instanceof Error ? e.message : "Something went wrong.";
@@ -21,24 +25,34 @@ const OTHER = "__other";
 const departmentOf = (cycle: TermCycleResult) => cycle.department ?? OTHER;
 
 const TermSettings: NextPageWithLayout = () => {
-  const { data: terms, loading: termsLoading } = useTermSettingsTerms();
+  const {
+    data: terms,
+    loading: termsLoading,
+    error: termsError,
+    refetch: refetchTerms,
+  } = useTermSettingsTerms();
   const [selectedTerm, setSelectedTerm] = useState<string>();
   // Default to the newest term until the user picks one.
   const term = selectedTerm ?? terms?.[0];
-  const { data: cycles, loading, refetch } = useTermCycles(term);
+  const {
+    data: cycles,
+    loading,
+    error: cyclesError,
+    refetch,
+  } = useTermCycles(term);
   const { advanceTermCycle } = useAdvanceTermCycle();
   const { cleanupTerm } = useCleanupTerm();
 
   const [selectedDepartment, setSelectedDepartment] = useState<string>(ALL);
   const [openRoles, setOpenRoles] = useState<Record<string, boolean>>({});
-  const [dialog, setDialog] = useState<DialogTarget | null>(null);
+  const [dialog, setDialog] = useState<DialogTarget>();
   const [working, setWorking] = useState(false);
   const [dialogError, setDialogError] = useState<string>();
   const [toast, setToast] = useState<{
     title: string;
     description: string;
     severity: "success" | "error";
-  } | null>(null);
+  }>();
 
   const { data: departmentList } = useDepartments();
 
@@ -80,7 +94,7 @@ const TermSettings: NextPageWithLayout = () => {
     }));
 
   const closeDialog = () => {
-    setDialog(null);
+    setDialog(undefined);
     setDialogError(undefined);
   };
 
@@ -105,7 +119,26 @@ const TermSettings: NextPageWithLayout = () => {
         severity: "success",
       });
     } catch (e) {
-      setDialogError(messageOf(e));
+      const message = messageOf(e);
+      // Refresh the cards whatever went wrong, so the page never keeps
+      // showing a step another SuperAdmin has already moved past.
+      const fresh = await refetch()
+        .then((r) =>
+          r.data?.termCycles.find((c) => c.position === cycle.position)
+        )
+        .catch(() => undefined);
+      if (fresh && fresh.step !== cycle.step) {
+        // The step changed under us: the dialog is describing an action that
+        // no longer applies, so close it and surface the error as a toast.
+        closeDialog();
+        setToast({
+          title: cycle.position,
+          description: message,
+          severity: "error",
+        });
+      } else {
+        setDialogError(message);
+      }
     } finally {
       setWorking(false);
     }
@@ -115,12 +148,18 @@ const TermSettings: NextPageWithLayout = () => {
     setWorking(true);
     setDialogError(undefined);
     try {
-      await cleanupTerm(t, confirmation);
-      await refetch();
+      const result = await cleanupTerm(t, confirmation);
+      const deleted = result.data?.cleanupTerm ?? 0;
+      // The term has no data left, so it drops out of the term list. Reload
+      // the list and go back to the default (newest) term.
+      await refetchTerms();
+      setSelectedTerm(undefined);
       closeDialog();
       setToast({
         title: t,
-        description: "Recruitment data deleted. Member accounts were kept.",
+        description: `${deleted} ${
+          deleted === 1 ? "applicant" : "applicants"
+        } deleted. Member accounts were kept.`,
         severity: "success",
       });
     } catch (e) {
@@ -130,88 +169,72 @@ const TermSettings: NextPageWithLayout = () => {
     }
   };
 
+  const tabs: Tab[] = [ALL, ...departments].map((key) => ({
+    view: key,
+    label: labelOf(key),
+    count:
+      key === ALL
+        ? allCycles.length
+        : allCycles.filter((c) => departmentOf(c) === key).length,
+    unit: { singular: "role", plural: "roles" },
+  }));
+
   return (
-    <div className="flex min-h-0 flex-1 flex-col bg-[#FAFAFA]">
+    <div className="flex min-h-0 flex-1 flex-col bg-surface-muted">
       <main className="mx-auto flex w-full max-w-[1280px] flex-1 flex-col gap-5 px-4 pb-16 pt-8">
         <div className="flex flex-wrap items-end gap-x-6 gap-y-4">
           <div className="flex min-w-0 flex-[1_1_420px] flex-col gap-1.5">
             <h1 className="m-0 font-poppins text-[28px] font-semibold text-blue">
               Term Settings
             </h1>
-            <p className="m-0 max-w-[65ch] font-source text-[#5A5A5A]">
+            <p className="m-0 max-w-[65ch] font-source text-neutral-500">
               Move each role through the recruitment cycle. Roles move
               independently. Only SuperAdmins can see this page.
             </p>
           </div>
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="term" className="font-source text-sm font-semibold">
-              Term
-            </label>
-            <select
-              id="term"
-              value={term ?? ""}
-              onChange={(e) => setSelectedTerm(e.target.value)}
-              className="min-h-[44px] w-[220px] max-w-full rounded border border-[#9E9E9E] bg-white px-3 py-2.5 font-source"
-            >
-              {(terms ?? []).map((t) => (
-                <option key={t} value={t}>
-                  {t}
-                </option>
-              ))}
-            </select>
-          </div>
+          <TermSelector
+            terms={terms ?? []}
+            value={term}
+            onChange={setSelectedTerm}
+          />
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-          <div
-            role="group"
-            aria-label="Filter by department"
-            className="flex flex-wrap gap-2"
-          >
-            {[ALL, ...departments].map((name) => {
-              const n =
-                name === ALL
-                  ? allCycles.length
-                  : allCycles.filter((c) => departmentOf(c) === name).length;
-              const pressed = departmentFilter === name;
-              return (
-                <button
-                  key={name}
-                  type="button"
-                  aria-pressed={pressed}
-                  onClick={() => setSelectedDepartment(name)}
-                  className={`inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-full border px-4 py-1.5 font-source text-[15px] font-semibold ${
-                    pressed
-                      ? "border-blue bg-blue text-white"
-                      : "border-[#E3E3E3] bg-white text-neutral-800 hover:border-blue"
-                  }`}
-                >
-                  {labelOf(name)}
-                  <span className="font-normal tabular-nums opacity-85">
-                    {n}
-                  </span>
-                </button>
-              );
-            })}
+        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+          {/* The button wraps below before the tabs get squeezed; the tabs
+              scroll if even a full row is too narrow for them. */}
+          <div className="min-w-0 flex-[1_1_600px] overflow-x-auto">
+            <Tabs
+              activeView={departmentFilter}
+              onViewChange={setSelectedDepartment}
+              tabs={tabs}
+            />
           </div>
-          <button
+          <Button
             type="button"
+            variant="secondary"
+            size="sm"
             onClick={toggleAll}
             disabled={visible.length === 0}
-            className="min-h-[40px] cursor-pointer rounded-md px-2 py-1.5 font-source text-[15px] font-semibold text-[#0565CF] hover:underline disabled:opacity-50"
           >
             {allOpen ? "Collapse all" : "Expand all"}
-          </button>
+          </Button>
         </div>
 
-        {(termsLoading || loading) && !cycles ? (
-          <p className="font-source text-sm">Loading…</p>
+        {termsError || cyclesError ? (
+          <div
+            role="alert"
+            className="rounded border border-alert-errorBorder bg-red-50 px-4 py-3 text-sm text-alert-errorText"
+          >
+            Failed to load term settings.
+          </div>
+        ) : (termsLoading || loading) && !cycles ? (
+          <Loading />
         ) : !term ? (
-          <p className="rounded-lg border border-dashed border-[#E3E3E3] bg-white p-8 text-center font-source text-[#5A5A5A]">
+          <p className="rounded-lg border border-dashed border-neutral-200 bg-white p-8 text-center font-source text-neutral-500">
             No terms found. Import applicants to create one.
           </p>
         ) : visible.length === 0 ? (
-          <p className="rounded-lg border border-dashed border-[#E3E3E3] bg-white p-8 text-center font-source text-[#5A5A5A]">
+          <p className="rounded-lg border border-dashed border-neutral-200 bg-white p-8 text-center font-source text-neutral-500">
             No roles for {term}.
           </p>
         ) : (
@@ -226,7 +249,7 @@ const TermSettings: NextPageWithLayout = () => {
                   aria-label={labelOf(department)}
                   className="flex flex-col gap-2.5"
                 >
-                  <h2 className="m-0 mt-2 font-source text-[13px] font-semibold uppercase tracking-[0.06em] text-[#5A5A5A]">
+                  <h2 className="m-0 mt-2 font-source text-xs font-semibold uppercase tracking-wider text-neutral-500">
                     {labelOf(department)} · {roles.length}{" "}
                     {roles.length === 1 ? "role" : "roles"}
                   </h2>
@@ -254,7 +277,7 @@ const TermSettings: NextPageWithLayout = () => {
         {term && (
           <section
             aria-labelledby="cleanup-heading"
-            className="mt-2 flex flex-wrap items-center gap-x-6 gap-y-4 rounded-lg border border-[#F2C4C0] bg-white p-6"
+            className="mt-2 flex flex-wrap items-center gap-x-6 gap-y-4 rounded-lg border border-red-200 bg-white p-6"
           >
             <div className="flex min-w-0 flex-[1_1_460px] flex-col gap-1.5">
               <h2
@@ -263,21 +286,22 @@ const TermSettings: NextPageWithLayout = () => {
               >
                 Clean up {term}
               </h2>
-              <p className="m-0 max-w-[75ch] font-source text-[#5A5A5A]">
+              <p className="m-0 max-w-[75ch] font-source text-neutral-500">
                 Deletes every application, review, interview group and
                 delegation for {term}, for all roles. Member accounts are kept.
                 Export the Review and Interview dashboards first if you want a
                 record.
               </p>
             </div>
-            <button
+            <Button
               type="button"
+              variant="secondary"
+              size="sm"
               disabled={working}
               onClick={() => setDialog({ kind: "cleanup", term })}
-              className="min-h-[44px] cursor-pointer whitespace-nowrap rounded-full border-[1.5px] border-[#B3261E] bg-white px-[22px] py-[9px] font-source font-semibold text-[#B3261E] transition-colors hover:bg-[#FDECEA] disabled:cursor-not-allowed disabled:opacity-[0.45]"
             >
               Clean up term…
-            </button>
+            </Button>
           </section>
         )}
       </main>
@@ -303,7 +327,7 @@ const TermSettings: NextPageWithLayout = () => {
         title={toast?.title ?? ""}
         description={toast?.description ?? ""}
         severity={toast?.severity}
-        onClose={() => setToast(null)}
+        onClose={() => setToast(undefined)}
       />
     </div>
   );
