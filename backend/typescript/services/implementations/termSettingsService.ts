@@ -11,6 +11,7 @@ import ReviewedApplicantRecord from "../../models/reviewedApplicantRecord.model"
 import {
   AdvanceTermCycleInput,
   ApplicationStatusEnum,
+  compareTermsNewestFirst,
   TERM_CYCLE_LAST_STEP,
   TERM_CYCLE_STEPS,
   TermCycleDTO,
@@ -18,23 +19,23 @@ import {
 import { getErrorMessage } from "../../utilities/errorUtils";
 import logger from "../../utilities/logger";
 import ITermSettingsService from "../interfaces/ITermSettingsService";
-import InterviewCompositeService from "./interviewCompositeService";
-import ReviewCompositeService from "./reviewCompositeService";
 
 const Logger = logger(__filename);
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-// Steps whose completion triggers a side effect beyond bumping the step.
-const START_REVIEWS_STEP = 1;
+// Shape alone isn't enough: "2026-02-31" matches but isn't a real day.
+const isCalendarDate = (value: string): boolean => {
+  if (!ISO_DATE.test(value)) return false;
+  const date = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
+};
+
+// "Start interviews" is the one step that needs extra input (the date range).
 const START_INTERVIEWS_STEP = 4;
 
 class TermSettingsService implements ITermSettingsService {
   /* eslint-disable class-methods-use-this */
-
-  private reviewCompositeService = new ReviewCompositeService();
-
-  private interviewCompositeService = new InterviewCompositeService();
 
   async getTerms(): Promise<string[]> {
     try {
@@ -54,7 +55,7 @@ class TermSettingsService implements ITermSettingsService {
       [...applicantTerms, ...cycleTerms].forEach((row) => {
         terms.add(((row as unknown) as { term: string }).term);
       });
-      return Array.from(terms).sort().reverse();
+      return Array.from(terms).sort(compareTermsNewestFirst);
     } catch (error: unknown) {
       Logger.error(`Failed to get terms. Reason = ${getErrorMessage(error)}`);
       throw error;
@@ -92,8 +93,20 @@ class TermSettingsService implements ITermSettingsService {
       if (!pos) {
         throw new Error(`Position ${position} does not exist.`);
       }
+      if (pos.is_archived) {
+        throw new Error(`Position ${position} is archived.`);
+      }
 
       transaction = await sequelize.transaction();
+      // Only advance terms that still have data. Otherwise a stale tab could
+      // bring a cleaned-up term back by creating a new cycle row for it.
+      const [applicants, cycles] = await Promise.all([
+        Applicant.count({ where: { term }, transaction }),
+        PositionTermCycle.count({ where: { term }, transaction }),
+      ]);
+      if (applicants === 0 && cycles === 0) {
+        throw new Error(`There is no recruitment data for ${term}.`);
+      }
       // Make sure a row exists, then lock it. A double-click or a second
       // SuperAdmin queues behind this transaction and then fails the
       // expectedStep check below instead of repeating the side effect.
@@ -125,8 +138,8 @@ class TermSettingsService implements ITermSettingsService {
         if (
           !interviewStart ||
           !interviewEnd ||
-          !ISO_DATE.test(interviewStart) ||
-          !ISO_DATE.test(interviewEnd) ||
+          !isCalendarDate(interviewStart) ||
+          !isCalendarDate(interviewEnd) ||
           interviewEnd < interviewStart
         ) {
           throw new Error(
@@ -137,15 +150,10 @@ class TermSettingsService implements ITermSettingsService {
         cycle.interview_end = interviewEnd;
       }
 
-      // Side effects run before the step is bumped so a failure leaves the
-      // position where it was.
-      // TODO: importing applications (step 0), the reviewer/interviewer/admin
-      // emails, and term-scoping the delegate* calls are not wired up yet.
-      if (cycle.step === START_REVIEWS_STEP) {
-        await this.reviewCompositeService.delegateReviewers([position]);
-      } else if (cycle.step === START_INTERVIEWS_STEP) {
-        await this.interviewCompositeService.delegateInterviewers([position]);
-      }
+      // TODO: this only moves the state. The per-step side effects (importing
+      // applications, delegating reviewers/interviewers, emails) belong to the
+      // reviews and interviews stage-action tickets and must run inside this
+      // transaction, before the step is bumped.
 
       cycle.step += 1;
       await cycle.save({ transaction });

@@ -51,6 +51,28 @@ export const TERM_CYCLE_STEPS = [
 
 export const TERM_CYCLE_LAST_STEP = TERM_CYCLE_STEPS.length - 1;
 
+const TERM_SEASON_ORDER = ["winter", "spring", "summer", "fall"];
+
+/**
+ * Orders terms like "Fall 2026" newest first: by year, then by season within
+ * the year. Terms that don't match that shape sort last, alphabetically.
+ */
+export const compareTermsNewestFirst = (a: string, b: string): number => {
+  const parse = (term: string) => {
+    const match = /^\s*([A-Za-z]+)\s+(\d{4})\s*$/.exec(term);
+    const season = match
+      ? TERM_SEASON_ORDER.indexOf(match[1].toLowerCase())
+      : -1;
+    return match && season !== -1 ? { year: Number(match[2]), season } : null;
+  };
+  const ta = parse(a);
+  const tb = parse(b);
+  if (ta && tb) return tb.year - ta.year || tb.season - ta.season;
+  if (ta) return -1;
+  if (tb) return 1;
+  return a.localeCompare(b);
+};
+
 export type TermCycleDTO = {
   term: string;
   position: string;

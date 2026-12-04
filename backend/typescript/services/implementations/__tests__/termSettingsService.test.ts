@@ -1,0 +1,366 @@
+import Applicant from "../../../models/applicant.model";
+import ApplicantRecord from "../../../models/applicantRecord.model";
+import InterviewDelegation from "../../../models/interviewDelegation.model";
+import InterviewGroup from "../../../models/interviewGroup.model";
+import InterviewedApplicantRecord from "../../../models/interviewedApplicantRecord.model";
+import Position from "../../../models/position.model";
+import PositionTermCycle from "../../../models/positionTermCycle.model";
+import ReviewedApplicantRecord from "../../../models/reviewedApplicantRecord.model";
+import User from "../../../models/user.model";
+import { ApplicationStatusEnum, compareTermsNewestFirst } from "../../../types";
+import { testSql } from "../../../testUtils/testDb";
+import TermSettingsService from "../termSettingsService";
+
+// The service takes its transactions from the app's `sequelize` instance, which
+// points at the dev database. Point it at the test database instead so these
+// tests (which truncate tables) never touch dev data.
+//
+// The test database schema must already be migrated:
+//   POSTGRES_DB_DEV=$POSTGRES_DB_TEST node migrate.js up
+jest.mock("../../../models", () => ({
+  sequelize: jest.requireActual("../../../testUtils/testDb").testSql,
+}));
+
+const FALL = "Fall 2026";
+const WINTER = "Winter 2027";
+
+const createApplicant = (term: string, email: string) =>
+  Applicant.create({
+    first_name: "Test",
+    last_name: email,
+    email,
+    academic_or_coop: "Academic",
+    academic_year: "2A",
+    heard_from: "Friend",
+    location_preference: "Waterloo",
+    program: "CS",
+    pronouns: "they/them",
+    resume_url: "https://example.com/resume.pdf",
+    times_applied: 1,
+    short_answer_questions: [],
+    term,
+    submitted_at: new Date(),
+  });
+
+const createRecord = async (
+  term: string,
+  email: string,
+  position: string,
+  status: string = ApplicationStatusEnum.APPLIED,
+) => {
+  const applicant = await createApplicant(term, email);
+  return ApplicantRecord.create({
+    applicant_id: applicant.id,
+    position,
+    role_specific_questions: [],
+    choice: 1,
+    status,
+  });
+};
+
+const createUser = (email: string) =>
+  User.create({
+    email,
+    first_name: "Mem",
+    last_name: "Ber",
+    auth_id: email,
+    role: "User",
+  });
+
+describe("pg termSettingsService", () => {
+  let service: TermSettingsService;
+
+  beforeEach(async () => {
+    await testSql.query(
+      "TRUNCATE TABLE positions, applicants, users, interview_groups, departments RESTART IDENTITY CASCADE",
+    );
+    await Position.bulkCreate([
+      { title: "Developer", department: null },
+      { title: "Designer", department: null },
+    ]);
+    service = new TermSettingsService();
+  });
+
+  afterAll(async () => {
+    await testSql.close();
+  });
+
+  describe("compareTermsNewestFirst", () => {
+    it("orders by year, then season", () => {
+      const terms = [
+        "Winter 2023",
+        "Fall 2026",
+        "Spring 2027",
+        "Fall 2027",
+        "Winter 2027",
+      ];
+      expect(terms.sort(compareTermsNewestFirst)).toEqual([
+        "Fall 2027",
+        "Spring 2027",
+        "Winter 2027",
+        "Fall 2026",
+        "Winter 2023",
+      ]);
+    });
+
+    it("sorts unrecognised terms last", () => {
+      expect(["Misc", "Fall 2026"].sort(compareTermsNewestFirst)).toEqual([
+        "Fall 2026",
+        "Misc",
+      ]);
+    });
+  });
+
+  describe("getTerms", () => {
+    it("returns terms from applicants and cycles, newest first", async () => {
+      await createApplicant("Winter 2023", "a@test.com");
+      await createApplicant(FALL, "b@test.com");
+      await PositionTermCycle.create({
+        term: WINTER,
+        position: "Developer",
+        step: 0,
+      });
+
+      expect(await service.getTerms()).toEqual([WINTER, FALL, "Winter 2023"]);
+    });
+  });
+
+  describe("getTermCycles", () => {
+    it("treats a position with no cycle row as step 0 and counts per term", async () => {
+      const record = await createRecord(
+        FALL,
+        "a@test.com",
+        "Developer",
+        ApplicationStatusEnum.SELECTED,
+      );
+      await createRecord(WINTER, "b@test.com", "Developer");
+      const reviewer = await createUser("r@test.com");
+      await ReviewedApplicantRecord.create({
+        applicant_record_id: record.id,
+        reviewer_id: reviewer.id,
+      });
+
+      const cycles = await service.getTermCycles(FALL);
+      const developer = cycles.find((c) => c.position === "Developer");
+      const designer = cycles.find((c) => c.position === "Designer");
+
+      expect(developer).toMatchObject({
+        step: 0,
+        stage: "Applications",
+        nextAction: "Import applications",
+        applicationCount: 1,
+        selectedCount: 1,
+        reviewerCount: 1,
+        interviewerCount: 0,
+      });
+      expect(designer).toMatchObject({ step: 0, applicationCount: 0 });
+    });
+
+    it("leaves out archived positions", async () => {
+      await Position.update(
+        { is_archived: true },
+        { where: { title: "Designer" } },
+      );
+      const cycles = await service.getTermCycles(FALL);
+      expect(cycles.map((c) => c.position)).toEqual(["Developer"]);
+    });
+  });
+
+  describe("advanceTermCycle", () => {
+    const advance = (expectedStep: number, extra = {}) =>
+      service.advanceTermCycle({
+        term: FALL,
+        position: "Developer",
+        expectedStep,
+        ...extra,
+      });
+
+    beforeEach(async () => {
+      await createApplicant(FALL, "applicant@test.com");
+    });
+
+    it("rejects a term with no data and creates nothing", async () => {
+      await expect(
+        service.advanceTermCycle({
+          term: "Fall 2030",
+          position: "Developer",
+          expectedStep: 0,
+        }),
+      ).rejects.toThrow(/no recruitment data/);
+      expect(await PositionTermCycle.count()).toBe(0);
+    });
+
+    it("rejects an archived position", async () => {
+      await Position.update(
+        { is_archived: true },
+        { where: { title: "Developer" } },
+      );
+      await expect(advance(0)).rejects.toThrow(/is archived/);
+    });
+
+    it("moves a position one step and returns the updated cycle", async () => {
+      const cycle = await advance(0);
+      expect(cycle).toMatchObject({
+        step: 1,
+        stepTitle: "Applications imported",
+        nextAction: "Start reviews",
+      });
+      const row = await PositionTermCycle.findOne({
+        where: { term: FALL, position: "Developer" },
+      });
+      expect(row?.step).toBe(1);
+    });
+
+    it("rejects a stale expectedStep and leaves the step alone", async () => {
+      await advance(0);
+      await expect(advance(0)).rejects.toThrow(/no longer at step 0/);
+      const row = await PositionTermCycle.findOne({
+        where: { term: FALL, position: "Developer" },
+      });
+      expect(row?.step).toBe(1);
+    });
+
+    it("lets only one of two concurrent advances through", async () => {
+      const results = await Promise.allSettled([advance(0), advance(0)]);
+      expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+      expect(results.filter((r) => r.status === "rejected")).toHaveLength(1);
+      const row = await PositionTermCycle.findOne({
+        where: { term: FALL, position: "Developer" },
+      });
+      expect(row?.step).toBe(1);
+    });
+
+    it("rejects advancing past the last step", async () => {
+      await PositionTermCycle.create({
+        term: FALL,
+        position: "Developer",
+        step: 8,
+      });
+      await expect(advance(8)).rejects.toThrow(/no further steps/);
+    });
+
+    it("rejects an unknown position", async () => {
+      await expect(
+        service.advanceTermCycle({
+          term: FALL,
+          position: "Nope",
+          expectedStep: 0,
+        }),
+      ).rejects.toThrow(/does not exist/);
+    });
+
+    describe("starting interviews", () => {
+      beforeEach(async () => {
+        await PositionTermCycle.create({
+          term: FALL,
+          position: "Developer",
+          step: 4,
+        });
+      });
+
+      it.each([
+        ["no dates", {}],
+        ["only a start date", { interviewStart: "2026-11-01" }],
+        [
+          "an end before the start",
+          { interviewStart: "2026-11-10", interviewEnd: "2026-11-01" },
+        ],
+        [
+          "a malformed date",
+          { interviewStart: "Nov 1", interviewEnd: "2026-11-10" },
+        ],
+        [
+          "an impossible date",
+          { interviewStart: "2026-02-31", interviewEnd: "2026-11-10" },
+        ],
+      ])("rejects %s and does not advance", async (_name, dates) => {
+        await expect(advance(4, dates)).rejects.toThrow(
+          /valid interview start and end date/,
+        );
+        const row = await PositionTermCycle.findOne({
+          where: { term: FALL, position: "Developer" },
+        });
+        expect(row?.step).toBe(4);
+        expect(row?.interview_start).toBeNull();
+      });
+
+      it("stores a valid date range", async () => {
+        const cycle = await advance(4, {
+          interviewStart: "2026-11-01",
+          interviewEnd: "2026-11-10",
+        });
+        expect(cycle).toMatchObject({
+          step: 5,
+          interviewStart: "2026-11-01",
+          interviewEnd: "2026-11-10",
+        });
+      });
+    });
+  });
+
+  describe("cleanupTerm", () => {
+    // Fall has an applicant with reviews, an interview and a group. Winter has
+    // the same shape and must be left alone.
+    const seedTerm = async (term: string, tag: string) => {
+      const record = await createRecord(term, `${tag}@test.com`, "Developer");
+      const user = await createUser(`${tag}-member@test.com`);
+      await ReviewedApplicantRecord.create({
+        applicant_record_id: record.id,
+        reviewer_id: user.id,
+      });
+      const interviewed = await InterviewedApplicantRecord.create({
+        applicant_record_id: record.id,
+      });
+      const group = await InterviewGroup.create({});
+      await InterviewDelegation.create({
+        interviewed_applicant_record_id: interviewed.id,
+        interviewer_id: user.id,
+        group_id: group.id,
+      });
+      await PositionTermCycle.create({
+        term,
+        position: "Developer",
+        step: 3,
+      });
+    };
+
+    beforeEach(async () => {
+      await seedTerm(FALL, "fall");
+      await seedTerm(WINTER, "winter");
+    });
+
+    it("requires the confirmation to equal the term and deletes nothing otherwise", async () => {
+      await expect(service.cleanupTerm(FALL, "fall 2026")).rejects.toThrow(
+        /does not match/,
+      );
+      expect(await Applicant.count({ where: { term: FALL } })).toBe(1);
+    });
+
+    it("deletes the term's recruitment data, keeps users and positions, and returns the applicant count", async () => {
+      const deleted = await service.cleanupTerm(FALL, FALL);
+
+      expect(deleted).toBe(1);
+      expect(await Applicant.count({ where: { term: FALL } })).toBe(0);
+      expect(await PositionTermCycle.count({ where: { term: FALL } })).toBe(0);
+      expect(await User.count()).toBe(2);
+      expect(await Position.count()).toBe(2);
+
+      // Fall's applicant records, reviews, interview records, delegations and
+      // group are gone; only Winter's one of each remains.
+      expect(await ApplicantRecord.count()).toBe(1);
+      expect(await ReviewedApplicantRecord.count()).toBe(1);
+      expect(await InterviewedApplicantRecord.count()).toBe(1);
+      expect(await InterviewDelegation.count()).toBe(1);
+      expect(await InterviewGroup.count()).toBe(1);
+
+      expect(await Applicant.count({ where: { term: WINTER } })).toBe(1);
+      expect(await PositionTermCycle.count({ where: { term: WINTER } })).toBe(
+        1,
+      );
+    });
+
+    it("returns 0 for a term with no data", async () => {
+      expect(await service.cleanupTerm("Fall 2030", "Fall 2030")).toBe(0);
+    });
+  });
+});

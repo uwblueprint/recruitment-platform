@@ -13,10 +13,11 @@ interface ITermSettingsService {
   getTermCycles(term: string): Promise<TermCycleDTO[]>;
 
   /**
-   * Finishes the position's current step and moves it to the next one, running
-   * that step's side effect (e.g. assigning reviewers).
-   * @throws Error if `expectedStep` is stale, the position is already at its
-   * last step, or required inputs (interview dates) are missing/invalid.
+   * Moves the position to the next step. This only records state for now: the
+   * per-step side effects (e.g. assigning reviewers) are not run yet.
+   * @throws Error if the position is unknown or archived, the term has no
+   * data, `expectedStep` is stale, the position is already at its last step,
+   * or required inputs (interview dates) are missing/invalid.
    */
   advanceTermCycle(input: AdvanceTermCycleInput): Promise<TermCycleDTO>;
 
