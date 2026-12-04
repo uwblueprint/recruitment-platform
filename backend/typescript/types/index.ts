@@ -21,3 +21,4 @@ export * from "./applicantIngestion";
 export * from "./membersDashboard";
 export * from "./teamsDashboard";
 export * from "./department";
+export * from "./termSettings";

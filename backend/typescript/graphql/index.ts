@@ -25,6 +25,8 @@ import positionResolvers from "./resolvers/positionResolvers";
 import projectResolvers from "./resolvers/projectResolvers";
 import departmentResolvers from "./resolvers/departmentResolvers";
 import projectType from "./types/projectType";
+import termSettingsResolvers from "./resolvers/termSettingsResolvers";
+import termSettingsType from "./types/termSettingsType";
 import positionType from "./types/positionType";
 import departmentType from "./types/departmentType";
 import adminCommentType from "./types/adminCommentType";
@@ -88,6 +90,7 @@ const executableSchema = makeExecutableSchema({
     membersDashboardType,
     teamsDashboardType,
     departmentType,
+    termSettingsType,
   ],
   resolvers: merge(
     { Upload: GraphQLUpload },
@@ -104,6 +107,7 @@ const executableSchema = makeExecutableSchema({
     positionResolvers,
     projectResolvers,
     departmentResolvers,
+    termSettingsResolvers,
     interviewDelegationResolvers,
     interviewGroupResolvers,
     interviewPageResolvers,
@@ -173,6 +177,8 @@ const graphQLMiddlewares = {
     membersDashboardCount: authorizedByAdmin(),
     teamsDashboard: authorizedByAdmin(),
     membersDashboardSidePanel: authorizedByAdmin(),
+    termSettingsTerms: authorizedBySuperAdmin(),
+    termCycles: authorizedBySuperAdmin(),
   },
   Mutation: {
     createEntity: authorizedByAllRoles(),
@@ -226,6 +232,8 @@ const graphQLMiddlewares = {
     bulkDeleteInterviewGroupsByIds: authorizedByAdmin(),
     delegateReviewers: authorizedBySuperAdmin(),
     delegateInterviewers: authorizedBySuperAdmin(),
+    advanceTermCycle: authorizedBySuperAdmin(),
+    cleanupTerm: authorizedBySuperAdmin(),
     submitInterviewScores: isAuthorizedForInterview(),
     uploadInterviewNotes: isAuthorizedForInterview(),
   },
