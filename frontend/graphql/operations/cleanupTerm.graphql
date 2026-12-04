@@ -1,0 +1,3 @@
+mutation CleanupTerm($term: String!, $confirmation: String!) {
+  cleanupTerm(term: $term, confirmation: $confirmation)
+}

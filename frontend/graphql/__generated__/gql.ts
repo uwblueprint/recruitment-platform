@@ -15,11 +15,13 @@ import { TypedDocumentNode as DocumentNode } from '@graphql-typed-document-node/
  */
 type Documents = {
     "query AdminCommentsByApplicantRecordId($applicantRecordId: ID!) {\n  adminCommentsByApplicantRecordId(applicantRecordId: $applicantRecordId) {\n    id\n    userId\n    applicantRecordId\n    comment\n    createdAt\n    updatedAt\n  }\n}": typeof types.AdminCommentsByApplicantRecordIdDocument,
+    "mutation AdvanceTermCycle($input: AdvanceTermCycleInput!) {\n  advanceTermCycle(input: $input) {\n    term\n    position\n    department\n    step\n    stage\n    stepTitle\n    nextAction\n    interviewStart\n    interviewEnd\n    applicationCount\n    reviewerCount\n    selectedCount\n    interviewerCount\n  }\n}": typeof types.AdvanceTermCycleDocument,
     "query Application($applicantRecordId: ID!) {\n  application(applicantRecordId: $applicantRecordId) {\n    id\n    academicOrCoop\n    academicYear\n    email\n    firstName\n    lastName\n    heardFrom\n    locationPreference\n    program\n    pronouns\n    pronounsSpecified\n    resumeUrl\n    roleSpecificQuestions {\n      question\n      answer\n    }\n    shortAnswerQuestions {\n      question\n      answer\n    }\n    status\n    term\n    timesApplied\n  }\n}": typeof types.ApplicationDocument,
     "mutation BulkUpdateApplicantRecordsStatus($ids: [ID!]!, $status: ApplicationStatus!) {\n  bulkUpdateApplicantRecordsStatus(ids: $ids, status: $status) {\n    id\n    status\n  }\n}": typeof types.BulkUpdateApplicantRecordsStatusDocument,
     "query CanAccessInterview($applicantRecordId: ID!) {\n  canAccessInterview(applicantRecordId: $applicantRecordId)\n}": typeof types.CanAccessInterviewDocument,
     "query CanAccessInterviewGroup($groupId: ID!) {\n  canAccessInterviewGroup(groupId: $groupId)\n}": typeof types.CanAccessInterviewGroupDocument,
     "query CanReviewApplicant($applicantRecordId: ID!) {\n  canReviewApplicant(applicantRecordId: $applicantRecordId)\n}": typeof types.CanReviewApplicantDocument,
+    "mutation CleanupTerm($term: String!, $confirmation: String!) {\n  cleanupTerm(term: $term, confirmation: $confirmation)\n}": typeof types.CleanupTermDocument,
     "mutation CreateAdminComment($adminComment: CreateAdminCommentDTO!) {\n  createAdminComment(adminComment: $adminComment) {\n    id\n    userId\n    applicantRecordId\n    comment\n    createdAt\n    updatedAt\n  }\n}": typeof types.CreateAdminCommentDocument,
     "query DashboardFilterOptions($department: String) {\n  dashboardFilterOptions(department: $department) {\n    positions {\n      value\n      label\n    }\n    applicationStatuses {\n      value\n      label\n    }\n    skillCategories {\n      value\n      label\n    }\n    scoreRanges {\n      value\n      label\n    }\n    years {\n      value\n      label\n    }\n    bookmarked {\n      value\n      label\n    }\n  }\n}": typeof types.DashboardFilterOptionsDocument,
     "mutation DeleteAdminCommentById($id: ID!) {\n  deleteAdminCommentById(id: $id) {\n    id\n  }\n}": typeof types.DeleteAdminCommentByIdDocument,
@@ -63,6 +65,8 @@ type Documents = {
     "mutation SendRejectionEmails($ids: [ID!]!) {\n  sendRejectionEmails(ids: $ids) {\n    sent\n    failed {\n      to\n      error\n    }\n  }\n}": typeof types.SendRejectionEmailsDocument,
     "mutation SubmitInterviewScores($interviewedApplicantRecordId: ID!, $interviewJson: InterviewInput!) {\n  submitInterviewScores(\n    interviewedApplicantRecordId: $interviewedApplicantRecordId\n    interviewJson: $interviewJson\n  ) {\n    id\n    score\n    status\n    interviewJson {\n      passionFSG\n      teamPlayer\n      desireToLearn\n      skill\n      skillCategory\n      comments\n    }\n  }\n}": typeof types.SubmitInterviewScoresDocument,
     "query TeamsDashboard($isArchived: Boolean) {\n  teamsDashboard(isArchived: $isArchived) {\n    id\n    projectName\n    isArchived\n    members {\n      id\n      firstName\n      lastName\n      role\n      joined\n      termsOnProject\n      isArchived\n    }\n  }\n}": typeof types.TeamsDashboardDocument,
+    "query TermCycles($term: String!) {\n  termCycles(term: $term) {\n    term\n    position\n    department\n    step\n    stage\n    stepTitle\n    nextAction\n    interviewStart\n    interviewEnd\n    applicationCount\n    reviewerCount\n    selectedCount\n    interviewerCount\n  }\n}": typeof types.TermCyclesDocument,
+    "query TermSettingsTerms {\n  termSettingsTerms\n}": typeof types.TermSettingsTermsDocument,
     "mutation UpdateAdminComment($id: ID!, $adminComment: UpdateAdminCommentDTO!) {\n  updateAdminComment(id: $id, adminComment: $adminComment) {\n    id\n    userId\n    applicantRecordId\n    comment\n    createdAt\n    updatedAt\n  }\n}": typeof types.UpdateAdminCommentDocument,
     "mutation UpdateApplicantRecordIsApplicantFlagged($id: ID!, $flagValue: Boolean!) {\n  updateApplicantRecordIsApplicantFlagged(id: $id, flagValue: $flagValue) {\n    id\n    isApplicantFlagged\n  }\n}": typeof types.UpdateApplicantRecordIsApplicantFlaggedDocument,
     "mutation UpdateApplicantRecordShortlistedForInterview($id: ID!, $shortlistedValue: Boolean!) {\n  updateApplicantRecordShortlistedForInterview(\n    id: $id\n    shortlistedValue: $shortlistedValue\n  ) {\n    id\n    isShortlistedForInterview\n  }\n}": typeof types.UpdateApplicantRecordShortlistedForInterviewDocument,
@@ -75,11 +79,13 @@ type Documents = {
 };
 const documents: Documents = {
     "query AdminCommentsByApplicantRecordId($applicantRecordId: ID!) {\n  adminCommentsByApplicantRecordId(applicantRecordId: $applicantRecordId) {\n    id\n    userId\n    applicantRecordId\n    comment\n    createdAt\n    updatedAt\n  }\n}": types.AdminCommentsByApplicantRecordIdDocument,
+    "mutation AdvanceTermCycle($input: AdvanceTermCycleInput!) {\n  advanceTermCycle(input: $input) {\n    term\n    position\n    department\n    step\n    stage\n    stepTitle\n    nextAction\n    interviewStart\n    interviewEnd\n    applicationCount\n    reviewerCount\n    selectedCount\n    interviewerCount\n  }\n}": types.AdvanceTermCycleDocument,
     "query Application($applicantRecordId: ID!) {\n  application(applicantRecordId: $applicantRecordId) {\n    id\n    academicOrCoop\n    academicYear\n    email\n    firstName\n    lastName\n    heardFrom\n    locationPreference\n    program\n    pronouns\n    pronounsSpecified\n    resumeUrl\n    roleSpecificQuestions {\n      question\n      answer\n    }\n    shortAnswerQuestions {\n      question\n      answer\n    }\n    status\n    term\n    timesApplied\n  }\n}": types.ApplicationDocument,
     "mutation BulkUpdateApplicantRecordsStatus($ids: [ID!]!, $status: ApplicationStatus!) {\n  bulkUpdateApplicantRecordsStatus(ids: $ids, status: $status) {\n    id\n    status\n  }\n}": types.BulkUpdateApplicantRecordsStatusDocument,
     "query CanAccessInterview($applicantRecordId: ID!) {\n  canAccessInterview(applicantRecordId: $applicantRecordId)\n}": types.CanAccessInterviewDocument,
     "query CanAccessInterviewGroup($groupId: ID!) {\n  canAccessInterviewGroup(groupId: $groupId)\n}": types.CanAccessInterviewGroupDocument,
     "query CanReviewApplicant($applicantRecordId: ID!) {\n  canReviewApplicant(applicantRecordId: $applicantRecordId)\n}": types.CanReviewApplicantDocument,
+    "mutation CleanupTerm($term: String!, $confirmation: String!) {\n  cleanupTerm(term: $term, confirmation: $confirmation)\n}": types.CleanupTermDocument,
     "mutation CreateAdminComment($adminComment: CreateAdminCommentDTO!) {\n  createAdminComment(adminComment: $adminComment) {\n    id\n    userId\n    applicantRecordId\n    comment\n    createdAt\n    updatedAt\n  }\n}": types.CreateAdminCommentDocument,
     "query DashboardFilterOptions($department: String) {\n  dashboardFilterOptions(department: $department) {\n    positions {\n      value\n      label\n    }\n    applicationStatuses {\n      value\n      label\n    }\n    skillCategories {\n      value\n      label\n    }\n    scoreRanges {\n      value\n      label\n    }\n    years {\n      value\n      label\n    }\n    bookmarked {\n      value\n      label\n    }\n  }\n}": types.DashboardFilterOptionsDocument,
     "mutation DeleteAdminCommentById($id: ID!) {\n  deleteAdminCommentById(id: $id) {\n    id\n  }\n}": types.DeleteAdminCommentByIdDocument,
@@ -123,6 +129,8 @@ const documents: Documents = {
     "mutation SendRejectionEmails($ids: [ID!]!) {\n  sendRejectionEmails(ids: $ids) {\n    sent\n    failed {\n      to\n      error\n    }\n  }\n}": types.SendRejectionEmailsDocument,
     "mutation SubmitInterviewScores($interviewedApplicantRecordId: ID!, $interviewJson: InterviewInput!) {\n  submitInterviewScores(\n    interviewedApplicantRecordId: $interviewedApplicantRecordId\n    interviewJson: $interviewJson\n  ) {\n    id\n    score\n    status\n    interviewJson {\n      passionFSG\n      teamPlayer\n      desireToLearn\n      skill\n      skillCategory\n      comments\n    }\n  }\n}": types.SubmitInterviewScoresDocument,
     "query TeamsDashboard($isArchived: Boolean) {\n  teamsDashboard(isArchived: $isArchived) {\n    id\n    projectName\n    isArchived\n    members {\n      id\n      firstName\n      lastName\n      role\n      joined\n      termsOnProject\n      isArchived\n    }\n  }\n}": types.TeamsDashboardDocument,
+    "query TermCycles($term: String!) {\n  termCycles(term: $term) {\n    term\n    position\n    department\n    step\n    stage\n    stepTitle\n    nextAction\n    interviewStart\n    interviewEnd\n    applicationCount\n    reviewerCount\n    selectedCount\n    interviewerCount\n  }\n}": types.TermCyclesDocument,
+    "query TermSettingsTerms {\n  termSettingsTerms\n}": types.TermSettingsTermsDocument,
     "mutation UpdateAdminComment($id: ID!, $adminComment: UpdateAdminCommentDTO!) {\n  updateAdminComment(id: $id, adminComment: $adminComment) {\n    id\n    userId\n    applicantRecordId\n    comment\n    createdAt\n    updatedAt\n  }\n}": types.UpdateAdminCommentDocument,
     "mutation UpdateApplicantRecordIsApplicantFlagged($id: ID!, $flagValue: Boolean!) {\n  updateApplicantRecordIsApplicantFlagged(id: $id, flagValue: $flagValue) {\n    id\n    isApplicantFlagged\n  }\n}": types.UpdateApplicantRecordIsApplicantFlaggedDocument,
     "mutation UpdateApplicantRecordShortlistedForInterview($id: ID!, $shortlistedValue: Boolean!) {\n  updateApplicantRecordShortlistedForInterview(\n    id: $id\n    shortlistedValue: $shortlistedValue\n  ) {\n    id\n    isShortlistedForInterview\n  }\n}": types.UpdateApplicantRecordShortlistedForInterviewDocument,
@@ -155,6 +163,10 @@ export function gql(source: "query AdminCommentsByApplicantRecordId($applicantRe
 /**
  * The gql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
+export function gql(source: "mutation AdvanceTermCycle($input: AdvanceTermCycleInput!) {\n  advanceTermCycle(input: $input) {\n    term\n    position\n    department\n    step\n    stage\n    stepTitle\n    nextAction\n    interviewStart\n    interviewEnd\n    applicationCount\n    reviewerCount\n    selectedCount\n    interviewerCount\n  }\n}"): (typeof documents)["mutation AdvanceTermCycle($input: AdvanceTermCycleInput!) {\n  advanceTermCycle(input: $input) {\n    term\n    position\n    department\n    step\n    stage\n    stepTitle\n    nextAction\n    interviewStart\n    interviewEnd\n    applicationCount\n    reviewerCount\n    selectedCount\n    interviewerCount\n  }\n}"];
+/**
+ * The gql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
 export function gql(source: "query Application($applicantRecordId: ID!) {\n  application(applicantRecordId: $applicantRecordId) {\n    id\n    academicOrCoop\n    academicYear\n    email\n    firstName\n    lastName\n    heardFrom\n    locationPreference\n    program\n    pronouns\n    pronounsSpecified\n    resumeUrl\n    roleSpecificQuestions {\n      question\n      answer\n    }\n    shortAnswerQuestions {\n      question\n      answer\n    }\n    status\n    term\n    timesApplied\n  }\n}"): (typeof documents)["query Application($applicantRecordId: ID!) {\n  application(applicantRecordId: $applicantRecordId) {\n    id\n    academicOrCoop\n    academicYear\n    email\n    firstName\n    lastName\n    heardFrom\n    locationPreference\n    program\n    pronouns\n    pronounsSpecified\n    resumeUrl\n    roleSpecificQuestions {\n      question\n      answer\n    }\n    shortAnswerQuestions {\n      question\n      answer\n    }\n    status\n    term\n    timesApplied\n  }\n}"];
 /**
  * The gql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
@@ -172,6 +184,10 @@ export function gql(source: "query CanAccessInterviewGroup($groupId: ID!) {\n  c
  * The gql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function gql(source: "query CanReviewApplicant($applicantRecordId: ID!) {\n  canReviewApplicant(applicantRecordId: $applicantRecordId)\n}"): (typeof documents)["query CanReviewApplicant($applicantRecordId: ID!) {\n  canReviewApplicant(applicantRecordId: $applicantRecordId)\n}"];
+/**
+ * The gql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function gql(source: "mutation CleanupTerm($term: String!, $confirmation: String!) {\n  cleanupTerm(term: $term, confirmation: $confirmation)\n}"): (typeof documents)["mutation CleanupTerm($term: String!, $confirmation: String!) {\n  cleanupTerm(term: $term, confirmation: $confirmation)\n}"];
 /**
  * The gql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -344,6 +360,14 @@ export function gql(source: "mutation SubmitInterviewScores($interviewedApplican
  * The gql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function gql(source: "query TeamsDashboard($isArchived: Boolean) {\n  teamsDashboard(isArchived: $isArchived) {\n    id\n    projectName\n    isArchived\n    members {\n      id\n      firstName\n      lastName\n      role\n      joined\n      termsOnProject\n      isArchived\n    }\n  }\n}"): (typeof documents)["query TeamsDashboard($isArchived: Boolean) {\n  teamsDashboard(isArchived: $isArchived) {\n    id\n    projectName\n    isArchived\n    members {\n      id\n      firstName\n      lastName\n      role\n      joined\n      termsOnProject\n      isArchived\n    }\n  }\n}"];
+/**
+ * The gql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function gql(source: "query TermCycles($term: String!) {\n  termCycles(term: $term) {\n    term\n    position\n    department\n    step\n    stage\n    stepTitle\n    nextAction\n    interviewStart\n    interviewEnd\n    applicationCount\n    reviewerCount\n    selectedCount\n    interviewerCount\n  }\n}"): (typeof documents)["query TermCycles($term: String!) {\n  termCycles(term: $term) {\n    term\n    position\n    department\n    step\n    stage\n    stepTitle\n    nextAction\n    interviewStart\n    interviewEnd\n    applicationCount\n    reviewerCount\n    selectedCount\n    interviewerCount\n  }\n}"];
+/**
+ * The gql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function gql(source: "query TermSettingsTerms {\n  termSettingsTerms\n}"): (typeof documents)["query TermSettingsTerms {\n  termSettingsTerms\n}"];
 /**
  * The gql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

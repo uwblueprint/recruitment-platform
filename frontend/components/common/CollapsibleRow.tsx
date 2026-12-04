@@ -17,6 +17,8 @@ export type CollapsibleTitle = CollapsibleHeaderItem & {
 export type CollapsibleRowProps = {
   title: CollapsibleTitle;
   subtitles?: CollapsibleHeaderItem[];
+  /** Interactive header actions, always shown and outside the toggle button. */
+  actions?: ReactNode;
   /** Interactive header actions, shown only while expanded and outside the toggle button. */
   expandedActions?: ReactNode;
   selection?: {
@@ -36,6 +38,7 @@ export type CollapsibleRowProps = {
 export const CollapsibleRow = ({
   title,
   subtitles = [],
+  actions,
   expandedActions,
   selection,
   children,
@@ -113,6 +116,9 @@ export const CollapsibleRow = ({
             </span>
           )}
         </button>
+        {actions != null && (
+          <div className="flex shrink-0 items-center pr-6">{actions}</div>
+        )}
         {showActions && (
           <div className="flex shrink-0 items-center gap-6 pr-6">
             <div className="flex flex-wrap items-center justify-end gap-3">

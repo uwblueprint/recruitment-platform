@@ -1,0 +1,17 @@
+mutation AdvanceTermCycle($input: AdvanceTermCycleInput!) {
+  advanceTermCycle(input: $input) {
+    term
+    position
+    department
+    step
+    stage
+    stepTitle
+    nextAction
+    interviewStart
+    interviewEnd
+    applicationCount
+    reviewerCount
+    selectedCount
+    interviewerCount
+  }
+}

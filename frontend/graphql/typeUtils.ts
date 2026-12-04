@@ -450,3 +450,23 @@ export type MembersDashboardSidePanelResult = OperationField<
   Operations.MembersDashboardSidePanelQuery,
   "membersDashboardSidePanel"
 >;
+
+export {
+  TermSettingsTermsDocument,
+  TermCyclesDocument,
+  AdvanceTermCycleDocument,
+  CleanupTermDocument,
+} from "./__generated__/graphql";
+export type {
+  TermSettingsTermsQuery,
+  TermCyclesQuery,
+  TermCyclesQueryVariables,
+  AdvanceTermCycleMutation,
+  AdvanceTermCycleMutationVariables,
+  CleanupTermMutation,
+  CleanupTermMutationVariables,
+} from "./__generated__/operation-types";
+
+export type TermCycleResult = ArrayElement<
+  OperationField<Operations.TermCyclesQuery, "termCycles">
+>;
