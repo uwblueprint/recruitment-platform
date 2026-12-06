@@ -1,7 +1,7 @@
 import ErrorOutline from "@mui/icons-material/ErrorOutline";
 import CheckCircleOutline from "@mui/icons-material/CheckCircleOutline";
 import Close from "@mui/icons-material/Close";
-import Snackbar from "@mui/material/Snackbar";
+import Snackbar, { type SnackbarOrigin } from "@mui/material/Snackbar";
 
 type ToastProps = {
   open: boolean;
@@ -10,6 +10,8 @@ type ToastProps = {
   onClose: () => void;
   autoHideDuration?: number;
   severity?: "success" | "error";
+  anchorOrigin?: SnackbarOrigin;
+  className?: string;
 };
 
 export const Toast = ({
@@ -19,16 +21,18 @@ export const Toast = ({
   onClose,
   autoHideDuration = 6000,
   severity = "success",
+  anchorOrigin = { vertical: "bottom", horizontal: "left" },
+  className = "min-w-[380px]",
 }: ToastProps) => (
   <Snackbar
     open={open}
     autoHideDuration={autoHideDuration}
     onClose={(_, reason) => reason !== "clickaway" && onClose()}
-    anchorOrigin={{ vertical: "bottom", horizontal: "left" }}
+    anchorOrigin={anchorOrigin}
   >
     <div
       role={severity === "error" ? "alert" : "status"}
-      className={`flex min-w-[380px] items-start gap-3 rounded-lg border px-4 py-3 text-neutral-800 shadow-md ${
+      className={`flex items-start gap-3 rounded-lg border px-4 py-3 text-neutral-800 shadow-md ${className} ${
         severity === "error"
           ? "border-red-500 bg-red-50"
           : "border-green-500 bg-green-50"

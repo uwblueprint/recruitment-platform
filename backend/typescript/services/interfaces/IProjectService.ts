@@ -1,4 +1,4 @@
-import { ProjectDTO, UpdateProjectDTO } from "../../types";
+import { CreateProjectDTO, ProjectDTO, UpdateProjectDTO } from "../../types";
 
 interface IProjectService {
   /**
@@ -8,6 +8,14 @@ interface IProjectService {
    * @throws Error if projects retrieval fails
    */
   getAllProjects(isArchived?: boolean): Promise<ProjectDTO[]>;
+
+  /**
+   * Create a project.
+   * @param project the project to create
+   * @returns the created ProjectDTO
+   * @throws Error if the project name is empty or creation fails
+   */
+  createProject(project: CreateProjectDTO): Promise<ProjectDTO>;
 
   /**
    * Update a project.

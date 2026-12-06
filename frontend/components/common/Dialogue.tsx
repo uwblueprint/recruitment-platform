@@ -12,6 +12,7 @@ export type DialogueProps = {
   width?: string;
   className?: string;
   actionsClassName?: string;
+  headerClassName?: string;
 };
 
 export const Dialogue = ({
@@ -23,6 +24,7 @@ export const Dialogue = ({
   width = "310px",
   className = "",
   actionsClassName = "",
+  headerClassName = "text-center font-poppins text-[20px] font-medium leading-[1.4] text-blue",
 }: DialogueProps) => {
   return (
     <Dialog
@@ -41,9 +43,7 @@ export const Dialogue = ({
         className={`flex w-full flex-col items-center justify-center bg-white p-6 ${className}`}
       >
         <div className="flex flex-col items-center justify-center gap-2">
-          <h2 className="text-center font-poppins text-[20px] font-medium leading-[1.4] text-blue">
-            {header}
-          </h2>
+          <h2 className={headerClassName}>{header}</h2>
           <div className="text-center font-source text-[14px] font-normal leading-[140%]">
             <div className="text-neutral-800"> {text} </div>
             {errorText && <div className="text-red-500">{errorText}</div>}

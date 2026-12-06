@@ -4,4 +4,8 @@ export type ProjectDTO = {
   isArchived: boolean;
 };
 
+export type CreateProjectDTO = {
+  projectName: string;
+};
+
 export type UpdateProjectDTO = Partial<Omit<ProjectDTO, "id">>;

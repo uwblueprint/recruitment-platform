@@ -441,6 +441,12 @@ export type {
   ArchiveProjectMutationVariables,
 } from "./__generated__/operation-types";
 
+export { CreateProjectDocument } from "./__generated__/graphql";
+export type {
+  CreateProjectMutation,
+  CreateProjectMutationVariables,
+} from "./__generated__/operation-types";
+
 export { CanReviewApplicantDocument } from "./__generated__/graphql";
 
 export { CanAccessInterviewGroupDocument } from "./__generated__/graphql";
