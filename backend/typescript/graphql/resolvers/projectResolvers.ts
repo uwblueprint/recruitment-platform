@@ -13,6 +13,13 @@ const projectResolvers = {
       return projectService.getAllProjects(isArchived ?? undefined);
     },
   },
+  Mutation: {
+    archiveProject: (
+      _parent: unknown,
+      { id }: { id: string },
+    ): Promise<ProjectDTO> =>
+      projectService.updateProject(id, { isArchived: true }),
+  },
 };
 
 export default projectResolvers;
