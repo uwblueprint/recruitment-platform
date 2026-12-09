@@ -91,15 +91,15 @@ export const STEP_EFFECTS: Record<
   1: {
     description: "Opens reviews for this role.",
     effects: [
-      "Reviewer assignment is not automated here yet",
-      "Nobody is emailed",
+      "Reviewers are assigned automatically",
+      "Each reviewer is emailed their assignments and a link",
     ],
   },
   2: {
     description: "Marks reviews as closed for this role.",
     effects: [
       "Not locked yet: reviewers can still submit and edit reviews",
-      "Nobody is emailed",
+      "Admins in this role's department are emailed that interview selection is open",
     ],
   },
   3: {
@@ -112,8 +112,8 @@ export const STEP_EFFECTS: Record<
   4: {
     description: "Opens interviews for this role between the dates you pick.",
     effects: [
-      "Interviewer grouping is not automated here yet",
-      "Nobody is emailed",
+      'Applicants marked "Selected" get interviewer groups',
+      "Each interviewer is emailed their group, candidates and the date range",
     ],
   },
   5: {
@@ -127,7 +127,7 @@ export const STEP_EFFECTS: Record<
     description: "Marks interviews as closed for this role.",
     effects: [
       "Not locked yet: interviewers can still edit assessments",
-      "Nobody is emailed",
+      "Admins in this role's department are emailed that offer selection is open",
     ],
   },
   7: {
