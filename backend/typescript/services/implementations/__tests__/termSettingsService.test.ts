@@ -359,6 +359,28 @@ describe("pg termSettingsService", () => {
       );
     });
 
+    it("keeps an interview group that another term still uses", async () => {
+      const fallGroup = await InterviewDelegation.findOne({
+        include: [{ model: User, where: { email: "fall-member@test.com" } }],
+      });
+      const winterDelegation = await InterviewDelegation.findOne({
+        include: [{ model: User, where: { email: "winter-member@test.com" } }],
+      });
+      // Put Winter's interview in the same group as Fall's.
+      await InterviewDelegation.update(
+        { group_id: fallGroup?.group_id },
+        { where: { group_id: winterDelegation?.group_id } },
+      );
+
+      await service.cleanupTerm(FALL, FALL);
+
+      const remaining = await InterviewDelegation.findAll();
+      expect(remaining.map((d) => d.group_id)).toEqual([fallGroup?.group_id]);
+      expect(
+        await InterviewGroup.count({ where: { id: fallGroup?.group_id } }),
+      ).toBe(1);
+    });
+
     it("returns 0 for a term with no data", async () => {
       expect(await service.cleanupTerm("Fall 2030", "Fall 2030")).toBe(0);
     });

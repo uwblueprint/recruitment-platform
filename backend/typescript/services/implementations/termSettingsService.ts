@@ -212,8 +212,18 @@ class TermSettingsService implements ITermSettingsService {
         where: { id: { [Op.in]: applicantIds } },
         transaction,
       });
+      // A group can also hold another term's applicants, and deleting it would
+      // cascade to their delegations. Only remove the ones now empty.
+      const stillUsed = await InterviewDelegation.findAll({
+        attributes: ["group_id"],
+        where: { group_id: { [Op.in]: groupIds } },
+        transaction,
+      });
+      const usedGroupIds = new Set(stillUsed.map((d) => d.group_id));
       await InterviewGroup.destroy({
-        where: { id: { [Op.in]: groupIds } },
+        where: {
+          id: { [Op.in]: groupIds.filter((id) => !usedGroupIds.has(id)) },
+        },
         transaction,
       });
       await PositionTermCycle.destroy({ where: { term }, transaction });

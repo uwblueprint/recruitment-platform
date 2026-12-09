@@ -23,7 +23,7 @@ interface ITermSettingsService {
 
   /**
    * Permanently deletes all recruitment data for the term (applicants and
-   * everything hanging off them, interview groups, cycle state). Member
+   * everything hanging off them, emptied interview groups, cycle state). Member
    * accounts are kept.
    * @param confirmation must equal `term`
    * @returns the number of applicants deleted
