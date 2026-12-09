@@ -312,6 +312,7 @@ describe("pg termSettingsService", () => {
       });
 
       it("stores a valid date range", async () => {
+        await createUser("dev@test.com", { position: "Developer" });
         const cycle = await advance(4, {
           interviewStart: "2026-11-01",
           interviewEnd: "2026-11-10",
@@ -326,6 +327,11 @@ describe("pg termSettingsService", () => {
   });
 
   describe("advanceTermCycle side effects", () => {
+    const dates = {
+      interviewStart: "2026-11-01",
+      interviewEnd: "2026-11-10",
+    };
+
     const atStep = (step: number) =>
       PositionTermCycle.create({ term: FALL, position: "Developer", step });
 
@@ -494,39 +500,39 @@ describe("pg termSettingsService", () => {
       });
     });
 
-    describe.each([["reviews", 2, "Interview", "/admin/review"]])(
-      "closing %s",
-      (_name, step, selection, path) => {
-        beforeEach(async () => {
-          await atStep(step);
-        });
+    describe.each([
+      ["reviews", 2, "Interview", "/admin/review"],
+      ["interviews", 6, "Offer", "/admin/interview"],
+    ])("closing %s", (_name, step, selection, path) => {
+      beforeEach(async () => {
+        await atStep(step);
+      });
 
-        it("emails the position's department Admins", async () => {
-          await createAdmins();
+      it("emails the position's department Admins", async () => {
+        await createAdmins();
 
-          await advance(step);
+        await advance(step);
 
-          expect(await currentStep()).toBe(step + 1);
-          const emails = sentEmails();
-          expect(emails.map((e) => e.to)).toEqual(["vpe@test.com"]);
-          expect(emails[0].subject).toContain(`${selection} selection is open`);
-          expect(emails[0].htmlBody).toContain(`http://localhost:3000${path}"`);
-        });
+        expect(await currentStep()).toBe(step + 1);
+        const emails = sentEmails();
+        expect(emails.map((e) => e.to)).toEqual(["vpe@test.com"]);
+        expect(emails[0].subject).toContain(`${selection} selection is open`);
+        expect(emails[0].htmlBody).toContain(`http://localhost:3000${path}"`);
+      });
 
-        it("keeps the step when an email fails", async () => {
-          await createAdmins();
-          failNextSend();
+      it("keeps the step when an email fails", async () => {
+        await createAdmins();
+        failNextSend();
 
-          await expect(advance(step)).rejects.toThrow(/Failed to email/);
-          expect(await currentStep()).toBe(step);
-        });
+        await expect(advance(step)).rejects.toThrow(/Failed to email/);
+        expect(await currentStep()).toBe(step);
+      });
 
-        it("keeps the step when there is no Admin to notify", async () => {
-          await expect(advance(step)).rejects.toThrow(/no Admins to notify/);
-          expect(await currentStep()).toBe(step);
-        });
-      },
-    );
+      it("keeps the step when there is no Admin to notify", async () => {
+        await expect(advance(step)).rejects.toThrow(/no Admins to notify/);
+        expect(await currentStep()).toBe(step);
+      });
+    });
 
     it.each([3, 5, 7])("only records the step from step %i", async (step) => {
       await createApplicant(FALL, "applicant@test.com");
@@ -536,6 +542,119 @@ describe("pg termSettingsService", () => {
 
       expect(await currentStep()).toBe(step + 1);
       expect(sendBulkEmail).not.toHaveBeenCalled();
+    });
+
+    describe("starting interviews", () => {
+      beforeEach(async () => {
+        await createRecord(
+          FALL,
+          "picked@test.com",
+          "Developer",
+          ApplicationStatusEnum.SELECTED,
+        );
+        await createRecord(FALL, "passed@test.com", "Developer");
+        await createRecord(
+          WINTER,
+          "later@test.com",
+          "Developer",
+          ApplicationStatusEnum.SELECTED,
+        );
+        await atStep(4);
+      });
+
+      const expectNothingCreated = async () => {
+        expect(await InterviewedApplicantRecord.count()).toBe(0);
+        expect(await InterviewGroup.count()).toBe(0);
+        expect(await InterviewDelegation.count()).toBe(0);
+        const row = await PositionTermCycle.findOne({
+          where: { term: FALL, position: "Developer" },
+        });
+        expect(row).toMatchObject({ step: 4, interview_start: null });
+      };
+
+      it("assigns only selected applicants and emails each interviewer", async () => {
+        await createDevelopers();
+
+        const cycle = await advance(4, dates);
+
+        expect(cycle).toMatchObject({ step: 5, interviewerCount: 2 });
+        expect(await InterviewedApplicantRecord.count()).toBe(1);
+        expect(await InterviewGroup.count()).toBe(1);
+        expect(await InterviewDelegation.count()).toBe(2);
+        const emails = sentEmails();
+        expect(emails.map((e) => e.to).sort()).toEqual([
+          "ann@test.com",
+          "bob@test.com",
+        ]);
+        const ann = emails.find((e) => e.to === "ann@test.com");
+        expect(ann?.htmlBody).toContain("you and Mem bob");
+        expect(ann?.htmlBody).toContain("picked@test.com");
+        expect(ann?.htmlBody).not.toContain("passed@test.com");
+        expect(ann?.htmlBody).not.toContain("later@test.com");
+        expect(ann?.htmlBody).toContain(
+          "from November 1, 2026 to November 10, 2026",
+        );
+      });
+
+      it("reuses an existing interview record", async () => {
+        await createDevelopers();
+        const picked = await ApplicantRecord.findOne({
+          where: { status: ApplicationStatusEnum.SELECTED },
+          include: [{ model: Applicant, where: { term: FALL } }],
+        });
+        await InterviewedApplicantRecord.create({
+          applicant_record_id: picked?.id,
+        });
+
+        await advance(4, dates);
+
+        expect(await InterviewedApplicantRecord.count()).toBe(1);
+        expect(await InterviewDelegation.count()).toBe(2);
+      });
+
+      it.each([
+        ["an active", false],
+        ["an archived", true],
+      ])("keeps %s interviewer's assignment", async (_name, isArchived) => {
+        await createDevelopers();
+        const earlier = await createUser("earlier@test.com", {
+          position: "Developer",
+          is_archived: isArchived,
+        });
+        const picked = await ApplicantRecord.findOne({
+          where: { status: ApplicationStatusEnum.SELECTED },
+          include: [{ model: Applicant, where: { term: FALL } }],
+        });
+        const interviewed = await InterviewedApplicantRecord.create({
+          applicant_record_id: picked?.id,
+        });
+        const group = await InterviewGroup.create({});
+        await InterviewDelegation.create({
+          interviewed_applicant_record_id: interviewed.id,
+          interviewer_id: earlier.id,
+          group_id: group.id,
+        });
+
+        await advance(4, dates);
+
+        expect(await InterviewDelegation.count()).toBe(1);
+      });
+
+      it("creates nothing when an email fails", async () => {
+        await createDevelopers();
+        failNextSend();
+
+        await expect(advance(4, dates)).rejects.toThrow(/Failed to email/);
+        await expectNothingCreated();
+      });
+
+      it("creates nothing when delegation fails", async () => {
+        await expect(advance(4, dates)).rejects.toThrow(
+          /Invalid amount of users/,
+        );
+        await expectNothingCreated();
+        expect(sendBulkEmail).not.toHaveBeenCalled();
+      });
     });
   });
 

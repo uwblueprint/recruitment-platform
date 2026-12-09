@@ -698,16 +698,20 @@ class InterviewCompositeService implements IInterviewCompositeService {
    * per position, circular user list with `undefined` sentinel when count is odd;
    * each record consumes two consecutive FSM slots for its two interviewers.
    * Interview groups are deduped by interviewer team so identical pairs share `groupId`.
+   * Only "Selected" applicants that have no interviewers yet are assigned.
    */
   async delegateInterviewers(
     positions: string[],
+    transaction?: Transaction,
   ): Promise<InterviewDelegationDTO[]> {
     try {
       // Get all users by position.
       const groups = (
         await User.findAll({
           attributes: { exclude: ["createdAt", "updatedAt"] },
-          where: { position: { [Op.in]: positions } },
+          where: { position: { [Op.in]: positions }, is_archived: false },
+          order: [["id", "ASC"]],
+          transaction,
         })
       ).reduce((map, user) => {
         // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
@@ -732,18 +736,28 @@ class InterviewCompositeService implements IInterviewCompositeService {
         }
       });
 
-      // Get all interviewer assignments for the given positions.
-      const interviewedApplicantRecords = await InterviewedApplicantRecord.findAll(
-        {
-          attributes: ["id"],
-          include: [
-            {
-              model: ApplicantRecord,
-              attributes: ["position"],
-              where: { position: { [Op.in]: positions } },
+      // Get the selected applicants for the given positions.
+      const selectedRecords = await InterviewedApplicantRecord.findAll({
+        attributes: ["id"],
+        include: [
+          {
+            model: ApplicantRecord,
+            attributes: ["position"],
+            where: {
+              position: { [Op.in]: positions },
+              status: ApplicationStatusEnum.SELECTED,
             },
-          ],
-        },
+          },
+          { model: InterviewDelegation, attributes: ["interviewer_id"] },
+        ],
+        // Not `id`: it is random, and a retry should assign the same people.
+        order: [["applicant_record_id", "ASC"]],
+        transaction,
+      });
+      // Archived interviewers count too: without a term filter, ignoring them
+      // would reopen past terms' finished interviews.
+      const interviewedApplicantRecords = selectedRecords.filter(
+        (record) => !record.interview_delegations?.length,
       );
 
       // Round robin the interviewers for each interviewed applicant record.
@@ -789,6 +803,7 @@ class InterviewCompositeService implements IInterviewCompositeService {
         dedupedTeamKeys.map(() => ({
           status: InterviewGroupStatusEnum.AVAILABILITY_PENDING,
         })),
+        transaction,
       );
 
       // Map delegated assignments to a singular group ID.
@@ -825,6 +840,7 @@ class InterviewCompositeService implements IInterviewCompositeService {
 
       return await interviewDelegationsService.bulkCreateInterviewDelegations(
         delegations,
+        transaction,
       );
     } catch (error: unknown) {
       Logger.error(

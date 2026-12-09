@@ -19,8 +19,10 @@ import {
 import { getErrorMessage } from "../../utilities/errorUtils";
 import logger from "../../utilities/logger";
 import IEmailService from "../interfaces/emailService";
+import IInterviewCompositeService from "../interfaces/IInterviewCompositeService";
 import IReviewCompositeService from "../interfaces/IReviewCompositeService";
 import ITermSettingsService from "../interfaces/ITermSettingsService";
+import InterviewCompositeService from "./interviewCompositeService";
 import ReviewCompositeService from "./reviewCompositeService";
 import {
   buildTermCycleStepHandlers,
@@ -37,10 +39,12 @@ class TermSettingsService implements ITermSettingsService {
   constructor(
     emailService: IEmailService,
     reviewCompositeService: IReviewCompositeService = new ReviewCompositeService(),
+    interviewCompositeService: IInterviewCompositeService = new InterviewCompositeService(),
   ) {
     this.stepHandlers = buildTermCycleStepHandlers({
       emailService,
       reviewCompositeService,
+      interviewCompositeService,
     });
   }
 

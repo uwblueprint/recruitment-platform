@@ -86,3 +86,39 @@ export const buildSelectionOpenEmail = (
     html: getTemplate("selectionOpen")({ ...context, selection }),
   };
 };
+
+const formatDay = (isoDate: string): string =>
+  new Date(`${isoDate}T00:00:00Z`).toLocaleDateString("en-CA", {
+    timeZone: "UTC",
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+  });
+
+export type InterviewAssignmentsEmailContext = StatusEmailContext & {
+  /** The other interviewers in the recipient's group. */
+  partners: string[];
+  candidates: string[];
+  /** ISO dates (YYYY-MM-DD). */
+  interviewStart: string;
+  interviewEnd: string;
+  link: string;
+};
+
+export const buildInterviewAssignmentsEmail = (
+  context: InterviewAssignmentsEmailContext,
+): EmailContent => {
+  const { interviewStart, interviewEnd, partners } = context;
+  const start = formatDay(interviewStart);
+  return {
+    subject: `Your ${context.term} interviews: ${context.position}`,
+    html: getTemplate("interviewAssignments")({
+      ...context,
+      partners: partners.join(", "),
+      dates:
+        interviewStart === interviewEnd
+          ? `on ${start}`
+          : `from ${start} to ${formatDay(interviewEnd)}`,
+    }),
+  };
+};
