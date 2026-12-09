@@ -14,6 +14,7 @@ import {
   DASHBOARD_ENUM,
   getDashboardHref,
 } from "@/components/dashboard/common/DashboardSwitcher";
+import { Role } from "@/graphql/typeUtils";
 
 interface NavbarButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   children: ReactNode;
@@ -81,7 +82,8 @@ export const Navbar = () => {
   return (
     <nav aria-label="Admin navigation" className="sticky top-0 z-50 flex h-[72px] w-full shrink-0 items-center justify-between gap-6 bg-blue-50 px-6">
       
-      <div className="flex items-center gap-6">
+      {/* Scrolls instead of running under the user menu on narrow windows. */}
+      <div className="flex min-w-0 items-center gap-6 overflow-x-auto py-2">
         <Link href="/admin/review" className="mr-10 shrink-0" aria-label="Blueprint admin home">
           <BlueprintWordmark />
         </Link>
@@ -130,6 +132,12 @@ export const Navbar = () => {
         <Link href="/admin/interview-invites" className="whitespace-nowrap font-poppins text-base font-medium leading-6 text-neutral-800 hover:text-blue-500">
           Interview invite
         </Link>
+
+        {authenticatedUser?.role === Role.SuperAdmin && (
+          <Link href="/admin/term-settings" className="whitespace-nowrap font-poppins text-base font-medium leading-6 text-neutral-800 hover:text-blue-500">
+            Term Settings
+          </Link>
+        )}
       </div>
 
       <div className="relative">

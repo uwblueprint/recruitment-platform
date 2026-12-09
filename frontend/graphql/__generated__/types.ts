@@ -20,6 +20,14 @@ export type AdminCommentDto = {
   userId: Scalars['ID']['output'];
 };
 
+export type AdvanceTermCycleInput = {
+  expectedStep: Scalars['Int']['input'];
+  interviewEnd?: InputMaybe<Scalars['String']['input']>;
+  interviewStart?: InputMaybe<Scalars['String']['input']>;
+  position: Scalars['String']['input'];
+  term: Scalars['String']['input'];
+};
+
 export type ApplicantRecordDto = {
   __typename?: 'ApplicantRecordDTO';
   applicantId: Scalars['ID']['output'];
@@ -399,11 +407,13 @@ export type MembersDashboardSidePanelDto = {
 export type Mutation = {
   __typename?: 'Mutation';
   _empty?: Maybe<Scalars['String']['output']>;
+  advanceTermCycle: TermCycleDto;
   bulkCreateInterviewDelegations: Array<InterviewDelegationDto>;
   bulkCreateInterviewGroups: Array<Maybe<InterviewGroupDto>>;
   bulkCreateReviewedApplicantRecord: Array<ReviewedApplicantRecordDto>;
   bulkDeleteInterviewGroupsByIds: Array<Maybe<InterviewGroupDto>>;
   bulkUpdateApplicantRecordsStatus: Array<ApplicantRecordDto>;
+  cleanupTerm: Scalars['Int']['output'];
   createAdminComment: AdminCommentDto;
   createEntity: EntityResponseDto;
   createInterviewDelegation: InterviewDelegationDto;
@@ -453,6 +463,11 @@ export type Mutation = {
 };
 
 
+export type MutationAdvanceTermCycleArgs = {
+  input: AdvanceTermCycleInput;
+};
+
+
 export type MutationBulkCreateInterviewDelegationsArgs = {
   delegations: Array<CreateInterviewDelegationDto>;
 };
@@ -476,6 +491,12 @@ export type MutationBulkDeleteInterviewGroupsByIdsArgs = {
 export type MutationBulkUpdateApplicantRecordsStatusArgs = {
   ids: Array<Scalars['ID']['input']>;
   status: ApplicationStatus;
+};
+
+
+export type MutationCleanupTermArgs = {
+  confirmation: Scalars['String']['input'];
+  term: Scalars['String']['input'];
 };
 
 
@@ -807,6 +828,8 @@ export type Query = {
   simpleEntitiesCSV: Scalars['String']['output'];
   simpleEntity: SimpleEntityResponseDto;
   teamsDashboard: Array<TeamsDashboardTeamDto>;
+  termCycles: Array<TermCycleDto>;
+  termSettingsTerms: Array<Scalars['String']['output']>;
   userByEmail: UserDto;
   userById: UserDto;
   users: Array<UserDto>;
@@ -1030,6 +1053,11 @@ export type QueryTeamsDashboardArgs = {
 };
 
 
+export type QueryTermCyclesArgs = {
+  term: Scalars['String']['input'];
+};
+
+
 export type QueryUserByEmailArgs = {
   email: Scalars['String']['input'];
 };
@@ -1246,6 +1274,23 @@ export type TeamsDashboardTeamDto = {
   isArchived: Scalars['Boolean']['output'];
   members: Array<TeamsDashboardMemberDto>;
   projectName: Scalars['String']['output'];
+};
+
+export type TermCycleDto = {
+  __typename?: 'TermCycleDTO';
+  applicationCount: Scalars['Int']['output'];
+  department?: Maybe<Scalars['String']['output']>;
+  interviewEnd?: Maybe<Scalars['String']['output']>;
+  interviewStart?: Maybe<Scalars['String']['output']>;
+  interviewerCount: Scalars['Int']['output'];
+  nextAction?: Maybe<Scalars['String']['output']>;
+  position: Scalars['String']['output'];
+  reviewerCount: Scalars['Int']['output'];
+  selectedCount: Scalars['Int']['output'];
+  stage: Scalars['String']['output'];
+  step: Scalars['Int']['output'];
+  stepTitle: Scalars['String']['output'];
+  term: Scalars['String']['output'];
 };
 
 export type UnmatchedApplicantDto = {
