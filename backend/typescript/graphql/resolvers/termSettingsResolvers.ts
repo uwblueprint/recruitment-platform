@@ -1,8 +1,17 @@
+import nodemailerConfig from "../../nodemailer.config";
+import EmailService from "../../services/implementations/emailService";
 import TermSettingsService from "../../services/implementations/termSettingsService";
+import IEmailService from "../../services/interfaces/emailService";
 import ITermSettingsService from "../../services/interfaces/ITermSettingsService";
 import { AdvanceTermCycleInput, TermCycleDTO } from "../../types";
 
-const termSettingsService: ITermSettingsService = new TermSettingsService();
+const emailService: IEmailService = new EmailService(
+  nodemailerConfig,
+  "UW Blueprint Recruitment",
+);
+const termSettingsService: ITermSettingsService = new TermSettingsService(
+  emailService,
+);
 
 const termSettingsResolvers = {
   Query: {

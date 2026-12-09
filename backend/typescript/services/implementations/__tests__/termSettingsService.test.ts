@@ -1,5 +1,6 @@
 import Applicant from "../../../models/applicant.model";
 import ApplicantRecord from "../../../models/applicantRecord.model";
+import Department from "../../../models/department.model";
 import InterviewDelegation from "../../../models/interviewDelegation.model";
 import InterviewGroup from "../../../models/interviewGroup.model";
 import InterviewedApplicantRecord from "../../../models/interviewedApplicantRecord.model";
@@ -7,8 +8,13 @@ import Position from "../../../models/position.model";
 import PositionTermCycle from "../../../models/positionTermCycle.model";
 import ReviewedApplicantRecord from "../../../models/reviewedApplicantRecord.model";
 import User from "../../../models/user.model";
-import { ApplicationStatusEnum, compareTermsNewestFirst } from "../../../types";
+import {
+  ApplicationStatusEnum,
+  compareTermsNewestFirst,
+  Email,
+} from "../../../types";
 import { testSql } from "../../../testUtils/testDb";
+import IEmailService from "../../interfaces/emailService";
 import TermSettingsService from "../termSettingsService";
 
 // The service takes its transactions from the app's `sequelize` instance, which
@@ -58,14 +64,30 @@ const createRecord = async (
   });
 };
 
-const createUser = (email: string) =>
+const createUser = (email: string, overrides: Record<string, unknown> = {}) =>
   User.create({
     email,
     first_name: "Mem",
-    last_name: "Ber",
+    last_name: email.split("@")[0],
     auth_id: email,
     role: "User",
+    ...overrides,
   });
+
+const sendBulkEmail = jest.fn<
+  ReturnType<IEmailService["sendBulkEmail"]>,
+  [Email[]]
+>();
+const emailService: IEmailService = { sendEmail: jest.fn(), sendBulkEmail };
+
+const sentEmails = (): Email[] =>
+  sendBulkEmail.mock.calls.flatMap(([messages]) => messages);
+
+const failNextSend = () =>
+  sendBulkEmail.mockImplementationOnce(async (messages) => ({
+    sent: [],
+    failed: messages.map(({ to }) => ({ to, error: "invalid_grant" })),
+  }));
 
 describe("pg termSettingsService", () => {
   let service: TermSettingsService;
@@ -78,7 +100,12 @@ describe("pg termSettingsService", () => {
       { title: "Developer", department: null },
       { title: "Designer", department: null },
     ]);
-    service = new TermSettingsService();
+    sendBulkEmail.mockReset();
+    sendBulkEmail.mockImplementation(async (messages) => ({
+      sent: messages.map(({ to }) => to),
+      failed: [],
+    }));
+    service = new TermSettingsService(emailService);
   });
 
   afterAll(async () => {
@@ -295,6 +322,220 @@ describe("pg termSettingsService", () => {
           interviewEnd: "2026-11-10",
         });
       });
+    });
+  });
+
+  describe("advanceTermCycle side effects", () => {
+    const atStep = (step: number) =>
+      PositionTermCycle.create({ term: FALL, position: "Developer", step });
+
+    const advance = (expectedStep: number, extra = {}) =>
+      service.advanceTermCycle({
+        term: FALL,
+        position: "Developer",
+        expectedStep,
+        ...extra,
+      });
+
+    const currentStep = async () =>
+      (
+        await PositionTermCycle.findOne({
+          where: { term: FALL, position: "Developer" },
+        })
+      )?.step;
+
+    const createDevelopers = () =>
+      Promise.all(
+        ["ann", "bob"].map((name) =>
+          createUser(`${name}@test.com`, { position: "Developer" }),
+        ),
+      );
+
+    // Admins sit in the department under their own titles.
+    const createAdmins = async () => {
+      await Department.bulkCreate([
+        { slug: "engineering", name: "Engineering" },
+        { slug: "design", name: "Design" },
+      ]);
+      await Position.create({
+        title: "VP Engineering",
+        department: "engineering",
+      });
+      await Position.update(
+        { department: "engineering" },
+        { where: { title: "Developer" } },
+      );
+      await Position.update(
+        { department: "design" },
+        { where: { title: "Designer" } },
+      );
+      await createUser("vpe@test.com", {
+        role: "Admin",
+        position: "VP Engineering",
+      });
+      await createUser("design-admin@test.com", {
+        role: "Admin",
+        position: "Designer",
+      });
+      await createUser("former@test.com", {
+        role: "Admin",
+        position: "VP Engineering",
+        is_archived: true,
+      });
+      await createUser("member@test.com", { position: "Developer" });
+    };
+
+    describe("starting reviews", () => {
+      beforeEach(async () => {
+        await createRecord(FALL, "one@test.com", "Developer");
+        await createRecord(FALL, "two@test.com", "Developer");
+        await createRecord(FALL, "other@test.com", "Designer");
+        await atStep(1);
+      });
+
+      it("assigns reviewers and emails each their assignments and a link", async () => {
+        await createDevelopers();
+        await createUser("gone@test.com", {
+          position: "Developer",
+          is_archived: true,
+        });
+
+        const cycle = await advance(1);
+
+        expect(cycle).toMatchObject({ step: 2, reviewerCount: 2 });
+        expect(await ReviewedApplicantRecord.count()).toBe(4);
+        const emails = sentEmails();
+        expect(emails.map((e) => e.to).sort()).toEqual([
+          "ann@test.com",
+          "bob@test.com",
+        ]);
+        emails.forEach(({ htmlBody }) => {
+          expect(htmlBody).toContain("one@test.com");
+          expect(htmlBody).toContain("two@test.com");
+          expect(htmlBody).not.toContain("other@test.com");
+          expect(htmlBody).toContain('href="http://localhost:3000/"');
+        });
+      });
+
+      it("leaves already reviewed applications alone", async () => {
+        const [ann, bob] = await createDevelopers();
+        const earlier = await createRecord(
+          WINTER,
+          "earlier@test.com",
+          "Developer",
+        );
+        const started = await ApplicantRecord.findOne({
+          where: { position: "Developer" },
+          include: [{ model: Applicant, where: { email: "one@test.com" } }],
+        });
+        // The same pairs delegation would pick, so assigning them again
+        // would hit the primary key.
+        await ReviewedApplicantRecord.bulkCreate(
+          [earlier.id, started?.id].flatMap((applicantRecordId) =>
+            [ann, bob].map((reviewer) => ({
+              applicant_record_id: applicantRecordId,
+              reviewer_id: reviewer.id,
+            })),
+          ),
+        );
+
+        await advance(1);
+
+        expect(await currentStep()).toBe(2);
+        // Only "two" was unreviewed.
+        expect(await ReviewedApplicantRecord.count()).toBe(6);
+        sentEmails().forEach(({ htmlBody }) => {
+          expect(htmlBody).toContain("one@test.com");
+          expect(htmlBody).toContain("two@test.com");
+          expect(htmlBody).not.toContain("earlier@test.com");
+        });
+      });
+
+      it("leaves a past term's review alone after its reviewer is archived", async () => {
+        await createDevelopers();
+        const gone = await createUser("gone@test.com", {
+          position: "Developer",
+          is_archived: true,
+        });
+        const earlier = await createRecord(
+          WINTER,
+          "earlier@test.com",
+          "Developer",
+        );
+        await ReviewedApplicantRecord.create({
+          applicant_record_id: earlier.id,
+          reviewer_id: gone.id,
+        });
+
+        await advance(1);
+
+        expect(
+          await ReviewedApplicantRecord.count({
+            where: { applicant_record_id: earlier.id },
+          }),
+        ).toBe(1);
+      });
+
+      it("keeps the step and assigns nobody when an email fails", async () => {
+        await createDevelopers();
+        failNextSend();
+
+        await expect(advance(1)).rejects.toThrow(/Failed to email/);
+
+        expect(await currentStep()).toBe(1);
+        expect(await ReviewedApplicantRecord.count()).toBe(0);
+      });
+
+      it("keeps the step and emails nobody when delegation fails", async () => {
+        await expect(advance(1)).rejects.toThrow(/Invalid amount of users/);
+
+        expect(await currentStep()).toBe(1);
+        expect(sendBulkEmail).not.toHaveBeenCalled();
+      });
+    });
+
+    describe.each([["reviews", 2, "Interview", "/admin/review"]])(
+      "closing %s",
+      (_name, step, selection, path) => {
+        beforeEach(async () => {
+          await atStep(step);
+        });
+
+        it("emails the position's department Admins", async () => {
+          await createAdmins();
+
+          await advance(step);
+
+          expect(await currentStep()).toBe(step + 1);
+          const emails = sentEmails();
+          expect(emails.map((e) => e.to)).toEqual(["vpe@test.com"]);
+          expect(emails[0].subject).toContain(`${selection} selection is open`);
+          expect(emails[0].htmlBody).toContain(`http://localhost:3000${path}"`);
+        });
+
+        it("keeps the step when an email fails", async () => {
+          await createAdmins();
+          failNextSend();
+
+          await expect(advance(step)).rejects.toThrow(/Failed to email/);
+          expect(await currentStep()).toBe(step);
+        });
+
+        it("keeps the step when there is no Admin to notify", async () => {
+          await expect(advance(step)).rejects.toThrow(/no Admins to notify/);
+          expect(await currentStep()).toBe(step);
+        });
+      },
+    );
+
+    it.each([3, 5, 7])("only records the step from step %i", async (step) => {
+      await createApplicant(FALL, "applicant@test.com");
+      await atStep(step);
+
+      await advance(step);
+
+      expect(await currentStep()).toBe(step + 1);
+      expect(sendBulkEmail).not.toHaveBeenCalled();
     });
   });
 

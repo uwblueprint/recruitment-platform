@@ -83,19 +83,22 @@ class ReviewedApplicantRecordService implements IReviewApplicantRecordService {
 
   async bulkCreateReviewedApplicantRecord(
     reviewedApplicantRecords: CreateReviewedApplicantRecordDTO[],
+    transaction?: Transaction,
   ): Promise<ReviewedApplicantRecordDTO[]> {
-    const transaction = await sequelize.transaction();
-    try {
-      const createdReviewedApplicantRecords = await ReviewedApplicantRecord.bulkCreate(
+    const create = (t: Transaction) =>
+      ReviewedApplicantRecord.bulkCreate(
         reviewedApplicantRecords.map((reviewedApplicantRecord) => ({
           applicant_record_id: reviewedApplicantRecord.applicantRecordId,
           reviewer_id: Number(reviewedApplicantRecord.reviewerId),
           status: reviewedApplicantRecord.status,
         })),
-        { transaction },
+        { transaction: t },
       );
-
-      await transaction.commit();
+    try {
+      // A caller's transaction is theirs to commit or roll back.
+      const createdReviewedApplicantRecords = transaction
+        ? await create(transaction)
+        : await sequelize.transaction(create);
 
       return createdReviewedApplicantRecords.map(toReviewedApplicantRecordDTO);
     } catch (error: unknown) {
@@ -104,7 +107,6 @@ class ReviewedApplicantRecordService implements IReviewApplicantRecordService {
           error,
         )}`,
       );
-      await transaction.rollback();
       throw error;
     }
   }

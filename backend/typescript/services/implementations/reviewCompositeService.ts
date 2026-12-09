@@ -1,4 +1,12 @@
-import { Op, Order, OrderItem, WhereOptions, col, literal } from "sequelize";
+import {
+  Op,
+  Order,
+  OrderItem,
+  Transaction,
+  WhereOptions,
+  col,
+  literal,
+} from "sequelize";
 import getApplicantsWithRoleConflict from "../../utilities/roleConflictUtils";
 import Applicant from "../../models/applicant.model";
 import ApplicantRecord from "../../models/applicantRecord.model";
@@ -505,6 +513,7 @@ class ReviewCompositeService implements IReviewCompositeService {
 
   async delegateReviewers(
     positions: string[],
+    transaction?: Transaction,
   ): Promise<ReviewedApplicantRecordDTO[]> {
     // NOTE: We do not have to concern ourselves with locality. That is, each user can be
     //       assigned to the same partner every time.
@@ -521,7 +530,9 @@ class ReviewCompositeService implements IReviewCompositeService {
     const groups = (
       await User.findAll({
         attributes: { exclude: ["createdAt", "updatedAt"] },
-        where: { position: { [Op.in]: positions } },
+        where: { position: { [Op.in]: positions }, is_archived: false },
+        order: [["id", "ASC"]],
+        transaction,
       })
     ).reduce((map, user) => {
       // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
@@ -569,10 +580,22 @@ class ReviewCompositeService implements IReviewCompositeService {
       delegations[a.id] = make_pair(id1, id2);
     }
      */
-    const applicantRecords = await ApplicantRecord.findAll({
+    const positionRecords = await ApplicantRecord.findAll({
       attributes: { exclude: ["createdAt", "updatedAt"] },
       where: { position: { [Op.in]: positions } },
+      include: [
+        { model: ReviewedApplicantRecord, attributes: ["reviewer_id"] },
+      ],
+      order: [["id", "ASC"]],
+      transaction,
     });
+    // Assigning an already reviewed application again can repeat a reviewer,
+    // which violates the primary key and fails the whole delegation. Archived
+    // reviewers count too: without a term filter, ignoring them would reopen
+    // past terms' finished applications.
+    const applicantRecords = positionRecords.filter(
+      (record) => !record.reviewed_applicant_records?.length,
+    );
     applicantRecords.forEach((record) => {
       /* eslint-disable @typescript-eslint/no-non-null-assertion */
       const [count, userIds] = FSM.get(record.position)!;
@@ -607,6 +630,7 @@ class ReviewCompositeService implements IReviewCompositeService {
     //   NOTE: do not add the sentinel value we inserted earlier.
     return reviewedApplicantRecordService.bulkCreateReviewedApplicantRecord(
       delegations,
+      transaction,
     );
   }
 }

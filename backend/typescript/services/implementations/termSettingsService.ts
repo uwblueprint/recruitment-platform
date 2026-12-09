@@ -18,24 +18,31 @@ import {
 } from "../../types";
 import { getErrorMessage } from "../../utilities/errorUtils";
 import logger from "../../utilities/logger";
+import IEmailService from "../interfaces/emailService";
+import IReviewCompositeService from "../interfaces/IReviewCompositeService";
 import ITermSettingsService from "../interfaces/ITermSettingsService";
+import ReviewCompositeService from "./reviewCompositeService";
+import {
+  buildTermCycleStepHandlers,
+  TermCycleStepHandlers,
+} from "./termCycleStepHandlers";
 
 const Logger = logger(__filename);
 
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
-
-// Shape alone isn't enough: "2026-02-31" matches but isn't a real day.
-const isCalendarDate = (value: string): boolean => {
-  if (!ISO_DATE.test(value)) return false;
-  const date = new Date(`${value}T00:00:00Z`);
-  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
-};
-
-// "Start interviews" is the one step that needs extra input (the date range).
-const START_INTERVIEWS_STEP = 4;
-
 class TermSettingsService implements ITermSettingsService {
   /* eslint-disable class-methods-use-this */
+
+  private stepHandlers: TermCycleStepHandlers;
+
+  constructor(
+    emailService: IEmailService,
+    reviewCompositeService: IReviewCompositeService = new ReviewCompositeService(),
+  ) {
+    this.stepHandlers = buildTermCycleStepHandlers({
+      emailService,
+      reviewCompositeService,
+    });
+  }
 
   async getTerms(): Promise<string[]> {
     try {
@@ -133,27 +140,16 @@ class TermSettingsService implements ITermSettingsService {
         throw new Error(`${position} has no further steps for ${term}.`);
       }
 
-      if (cycle.step === START_INTERVIEWS_STEP) {
-        const { interviewStart, interviewEnd } = input;
-        if (
-          !interviewStart ||
-          !interviewEnd ||
-          !isCalendarDate(interviewStart) ||
-          !isCalendarDate(interviewEnd) ||
-          interviewEnd < interviewStart
-        ) {
-          throw new Error(
-            "Starting interviews requires a valid interview start and end date.",
-          );
-        }
-        cycle.interview_start = interviewStart;
-        cycle.interview_end = interviewEnd;
+      // Runs before the step is bumped, in the same transaction.
+      const { action } = TERM_CYCLE_STEPS[cycle.step];
+      if (action) {
+        await this.stepHandlers[action]?.({
+          input,
+          position: pos,
+          cycle,
+          transaction,
+        });
       }
-
-      // TODO: this only moves the state. The per-step side effects (importing
-      // applications, delegating reviewers/interviewers, emails) belong to the
-      // reviews and interviews stage-action tickets and must run inside this
-      // transaction, before the step is bumped.
 
       cycle.step += 1;
       await cycle.save({ transaction });

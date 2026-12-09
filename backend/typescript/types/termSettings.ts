@@ -51,6 +51,10 @@ export const TERM_CYCLE_STEPS = [
 
 export const TERM_CYCLE_LAST_STEP = TERM_CYCLE_STEPS.length - 1;
 
+export type TermCycleAction = NonNullable<
+  typeof TERM_CYCLE_STEPS[number]["action"]
+>;
+
 const TERM_SEASON_ORDER = ["winter", "spring", "summer", "fall"];
 
 /**

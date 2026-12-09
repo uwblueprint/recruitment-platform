@@ -57,3 +57,32 @@ export const buildOfferEmail = (context: OfferEmailContext): EmailContent => {
     html: getTemplate("offer")(context),
   };
 };
+
+export type ReviewAssignmentsEmailContext = StatusEmailContext & {
+  applicants: string[];
+  link: string;
+};
+
+export const buildReviewAssignmentsEmail = (
+  context: ReviewAssignmentsEmailContext,
+): EmailContent => {
+  return {
+    subject: `Your ${context.term} application reviews: ${context.position}`,
+    html: getTemplate("reviewAssignments")(context),
+  };
+};
+
+export type SelectionOpenEmailContext = StatusEmailContext & {
+  selection: "interview" | "offer";
+  link: string;
+};
+
+export const buildSelectionOpenEmail = (
+  context: SelectionOpenEmailContext,
+): EmailContent => {
+  const selection = context.selection === "offer" ? "Offer" : "Interview";
+  return {
+    subject: `${selection} selection is open: ${context.position}, ${context.term}`,
+    html: getTemplate("selectionOpen")({ ...context, selection }),
+  };
+};

@@ -107,6 +107,23 @@ used by the Review dashboard (rejection) and the Interview dashboard (rejection 
 offer). The offer template (`templates/offer.html`) is a placeholder until design
 provides the final copy.
 
+### Term cycle emails
+
+Advancing a position on the Term Settings page sends email from
+`services/implementations/termCycleStepHandlers.ts`:
+
+| Action | Recipients |
+| --- | --- |
+| Start reviews | Each assigned reviewer |
+| Close reviews | Admins in the position's department |
+
+These are sent before the new step is saved. If any message fails, the step and
+any assignments are rolled back, and retrying emails everyone again.
+
+Their links are built from `FRONTEND_URL` (e.g. `https://recruitment.example.org`).
+It defaults to `http://localhost:3000` outside production and is required in
+production.
+
 ## Adding a new email type
 
 1. Add `backend/typescript/emails/templates/<name>.html` using `{{placeholders}}`.
