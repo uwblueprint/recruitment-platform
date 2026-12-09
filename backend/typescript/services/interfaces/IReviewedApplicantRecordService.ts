@@ -32,6 +32,7 @@ interface IReviewApplicantRecordService {
    */
   bulkCreateReviewedApplicantRecord(
     reviewedApplicantRecords: CreateReviewedApplicantRecordDTO[],
+    transaction?: Transaction,
   ): Promise<ReviewedApplicantRecordDTO[]>;
 
   /**

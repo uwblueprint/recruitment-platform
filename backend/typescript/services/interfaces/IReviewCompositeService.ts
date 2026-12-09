@@ -1,3 +1,4 @@
+import { Transaction } from "sequelize";
 import {
   ApplicantRecordWithReviewersDTO,
   DashboardView,
@@ -61,7 +62,10 @@ interface IReviewCompositeService {
    * returns the newly created ReviewedApplicantRecords
    * @Param positions the list of positions the algorithm should run on
    */
-  delegateReviewers(positions: string[]): Promise<ReviewedApplicantRecordDTO[]>;
+  delegateReviewers(
+    positions: string[],
+    transaction?: Transaction,
+  ): Promise<ReviewedApplicantRecordDTO[]>;
 
   /**
    * Fetches every applicant record id in the review dashboard, in the same
