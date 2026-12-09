@@ -299,13 +299,7 @@ class UserService implements IUserService {
       if (!user) throw new Error(`userid ${userId} not found.`);
 
       await user.destroy({ transaction });
-
-      try {
-        await firebaseAdmin.auth().deleteUser(user.auth_id);
-      } catch (error: any) {
-        if (error?.code !== "auth/user-not-found") throw error;
-      }
-
+      await firebaseAdmin.auth().deleteUser(user.auth_id);
       await transaction.commit();
     } catch (error: unknown) {
       await transaction.rollback();
