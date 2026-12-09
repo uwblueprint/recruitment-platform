@@ -22,6 +22,7 @@ type Documents = {
     "query CanAccessInterviewGroup($groupId: ID!) {\n  canAccessInterviewGroup(groupId: $groupId)\n}": typeof types.CanAccessInterviewGroupDocument,
     "query CanReviewApplicant($applicantRecordId: ID!) {\n  canReviewApplicant(applicantRecordId: $applicantRecordId)\n}": typeof types.CanReviewApplicantDocument,
     "mutation CreateAdminComment($adminComment: CreateAdminCommentDTO!) {\n  createAdminComment(adminComment: $adminComment) {\n    id\n    userId\n    applicantRecordId\n    comment\n    createdAt\n    updatedAt\n  }\n}": typeof types.CreateAdminCommentDocument,
+    "mutation CreateProject($projectName: String!) {\n  createProject(projectName: $projectName) {\n    id\n    projectName\n    isArchived\n  }\n}": typeof types.CreateProjectDocument,
     "query DashboardFilterOptions($department: String) {\n  dashboardFilterOptions(department: $department) {\n    positions {\n      value\n      label\n    }\n    applicationStatuses {\n      value\n      label\n    }\n    skillCategories {\n      value\n      label\n    }\n    scoreRanges {\n      value\n      label\n    }\n    years {\n      value\n      label\n    }\n    bookmarked {\n      value\n      label\n    }\n  }\n}": typeof types.DashboardFilterOptionsDocument,
     "mutation DeleteAdminCommentById($id: ID!) {\n  deleteAdminCommentById(id: $id) {\n    id\n  }\n}": typeof types.DeleteAdminCommentByIdDocument,
     "mutation DeleteUserById($id: ID!) {\n  deleteUserById(id: $id)\n}": typeof types.DeleteUserByIdDocument,
@@ -84,6 +85,7 @@ const documents: Documents = {
     "query CanAccessInterviewGroup($groupId: ID!) {\n  canAccessInterviewGroup(groupId: $groupId)\n}": types.CanAccessInterviewGroupDocument,
     "query CanReviewApplicant($applicantRecordId: ID!) {\n  canReviewApplicant(applicantRecordId: $applicantRecordId)\n}": types.CanReviewApplicantDocument,
     "mutation CreateAdminComment($adminComment: CreateAdminCommentDTO!) {\n  createAdminComment(adminComment: $adminComment) {\n    id\n    userId\n    applicantRecordId\n    comment\n    createdAt\n    updatedAt\n  }\n}": types.CreateAdminCommentDocument,
+    "mutation CreateProject($projectName: String!) {\n  createProject(projectName: $projectName) {\n    id\n    projectName\n    isArchived\n  }\n}": types.CreateProjectDocument,
     "query DashboardFilterOptions($department: String) {\n  dashboardFilterOptions(department: $department) {\n    positions {\n      value\n      label\n    }\n    applicationStatuses {\n      value\n      label\n    }\n    skillCategories {\n      value\n      label\n    }\n    scoreRanges {\n      value\n      label\n    }\n    years {\n      value\n      label\n    }\n    bookmarked {\n      value\n      label\n    }\n  }\n}": types.DashboardFilterOptionsDocument,
     "mutation DeleteAdminCommentById($id: ID!) {\n  deleteAdminCommentById(id: $id) {\n    id\n  }\n}": types.DeleteAdminCommentByIdDocument,
     "mutation DeleteUserById($id: ID!) {\n  deleteUserById(id: $id)\n}": types.DeleteUserByIdDocument,
@@ -184,6 +186,10 @@ export function gql(source: "query CanReviewApplicant($applicantRecordId: ID!) {
  * The gql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function gql(source: "mutation CreateAdminComment($adminComment: CreateAdminCommentDTO!) {\n  createAdminComment(adminComment: $adminComment) {\n    id\n    userId\n    applicantRecordId\n    comment\n    createdAt\n    updatedAt\n  }\n}"): (typeof documents)["mutation CreateAdminComment($adminComment: CreateAdminCommentDTO!) {\n  createAdminComment(adminComment: $adminComment) {\n    id\n    userId\n    applicantRecordId\n    comment\n    createdAt\n    updatedAt\n  }\n}"];
+/**
+ * The gql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function gql(source: "mutation CreateProject($projectName: String!) {\n  createProject(projectName: $projectName) {\n    id\n    projectName\n    isArchived\n  }\n}"): (typeof documents)["mutation CreateProject($projectName: String!) {\n  createProject(projectName: $projectName) {\n    id\n    projectName\n    isArchived\n  }\n}"];
 /**
  * The gql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

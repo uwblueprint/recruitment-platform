@@ -1,0 +1,7 @@
+mutation CreateProject($projectName: String!) {
+  createProject(projectName: $projectName) {
+    id
+    projectName
+    isArchived
+  }
+}

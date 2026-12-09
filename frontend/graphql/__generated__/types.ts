@@ -410,6 +410,7 @@ export type Mutation = {
   createInterviewDelegation: InterviewDelegationDto;
   createInterviewGroup: InterviewGroupDto;
   createInterviewedApplicantRecord: InterviewedApplicantRecord;
+  createProject: ProjectDto;
   createReviewedApplicantRecord: ReviewedApplicantRecordDto;
   createSimpleEntity: SimpleEntityResponseDto;
   createUser: UserDto;
@@ -508,6 +509,11 @@ export type MutationCreateInterviewGroupArgs = {
 
 export type MutationCreateInterviewedApplicantRecordArgs = {
   interviewedApplicantRecord: CreateInterviewedApplicantRecordDto;
+};
+
+
+export type MutationCreateProjectArgs = {
+  projectName: Scalars['String']['input'];
 };
 
 

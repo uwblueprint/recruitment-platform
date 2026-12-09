@@ -61,6 +61,13 @@ export type CreateAdminCommentMutationVariables = Exact<{
 
 export type CreateAdminCommentMutation = { createAdminComment: { id: string, userId: string, applicantRecordId: string, comment: string, createdAt: string, updatedAt: string } };
 
+export type CreateProjectMutationVariables = Exact<{
+  projectName: string;
+}>;
+
+
+export type CreateProjectMutation = { createProject: { id: string, projectName: string, isArchived: boolean } };
+
 export type DashboardFilterOptionsQueryVariables = Exact<{
   department?: string | null | undefined;
 }>;

@@ -3,8 +3,11 @@ import { getAdminLayout } from "@/components/layouts/AdminLayout";
 import { NextPageWithLayout } from "../../_app.page";
 import { Tab, Tabs } from "@/components/dashboard/common/Tabs";
 import useArchiveProject from "@/APIClients/mutations/useArchiveProject";
+import useCreateProject from "@/APIClients/mutations/useCreateProject";
 import useMembersDashboardCount from "@/APIClients/queries/useMembersDashboardCount";
 import useTeamsDashboard from "@/APIClients/queries/useTeamsDashboard";
+import { Toast } from "@/components/common/Toast";
+import { CreateProjectDialogue } from "./_components/dialogues/CreateProjectDialogue";
 import { TeamsDashboard } from "./_components/TeamsDashboard";
 import { MembersDashboard } from "./_components/MembersDashboard";
 
@@ -19,6 +22,17 @@ const ManagementPage: NextPageWithLayout = () => {
   const { count: activeTeamCount } = useTeamsDashboard("Active");
   const { count: archivedTeamCount } = useTeamsDashboard("Archived");
   const { archiveProject, error: archiveError } = useArchiveProject();
+  const {
+    createProject,
+    loading: createLoading,
+    error: createError,
+    reset: resetCreateProject,
+  } = useCreateProject();
+  const [createProjectOpen, setCreateProjectOpen] = useState(false);
+  const [createdProjectName, setCreatedProjectName] = useState<string | null>(
+    null
+  );
+  const [successToastOpen, setSuccessToastOpen] = useState(false);
   const [activeView, setActiveView] = useState<ManagementView>(
     ManagementView.MEMBERS
   );
@@ -68,6 +82,11 @@ const ManagementPage: NextPageWithLayout = () => {
             Failed to archive team.
           </p>
         ) : null}
+        {createError ? (
+          <p role="alert" className="text-sm text-alert-errorText">
+            Failed to create project.
+          </p>
+        ) : null}
         <Tabs
           activeView={activeView}
           onViewChange={handleViewChange}
@@ -78,6 +97,10 @@ const ManagementPage: NextPageWithLayout = () => {
           <TeamsDashboard
             key="active"
             status="Active"
+            onNewProject={() => {
+              resetCreateProject();
+              setCreateProjectOpen(true);
+            }}
             onArchiveTeam={(team) => {
               void archiveProject(team.id);
             }}
@@ -87,6 +110,32 @@ const ManagementPage: NextPageWithLayout = () => {
           <TeamsDashboard key="archived" status="Archived" />
         )}
       </main>
+      <CreateProjectDialogue
+        open={createProjectOpen}
+        loading={createLoading}
+        error={createError}
+        onClose={() => {
+          resetCreateProject();
+          setCreateProjectOpen(false);
+        }}
+        onConfirm={async (projectName) => {
+          const created = await createProject(projectName);
+          if (created) {
+            setCreateProjectOpen(false);
+            setCreatedProjectName(projectName);
+            setSuccessToastOpen(true);
+          }
+          return created;
+        }}
+      />
+      <Toast
+        open={successToastOpen}
+        title="Success"
+        description={`Project ${createdProjectName ?? ""} has been added`}
+        onClose={() => setSuccessToastOpen(false)}
+        anchorOrigin={{ vertical: "top", horizontal: "center" }}
+        className="w-[330px] min-w-[330px]"
+      />
     </div>
   );
 };

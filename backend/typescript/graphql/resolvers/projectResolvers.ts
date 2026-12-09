@@ -14,6 +14,10 @@ const projectResolvers = {
     },
   },
   Mutation: {
+    createProject: (
+      _parent: unknown,
+      { projectName }: { projectName: string },
+    ): Promise<ProjectDTO> => projectService.createProject({ projectName }),
     archiveProject: (
       _parent: unknown,
       { id }: { id: string },

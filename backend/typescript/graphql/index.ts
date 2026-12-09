@@ -228,7 +228,8 @@ const graphQLMiddlewares = {
     delegateInterviewers: authorizedBySuperAdmin(),
     submitInterviewScores: isAuthorizedForInterview(),
     uploadInterviewNotes: isAuthorizedForInterview(),
-    archiveProject: authorizedByAdmin(),
+    createProject: authorizedBySuperAdmin(),
+    archiveProject: authorizedBySuperAdmin(),
   },
 };
 

@@ -12,6 +12,7 @@ const projectType = gql`
   }
 
   extend type Mutation {
+    createProject(projectName: String!): ProjectDTO!
     archiveProject(id: ID!): ProjectDTO!
   }
 `;

@@ -63,7 +63,7 @@ export const TeamsDashboard = ({
               className="flex items-center gap-2 !px-5"
             >
               <LibraryAddOutlined fontSize="small" />
-              New project
+              New Project
             </Button>
           ) : undefined
         }
@@ -86,7 +86,7 @@ export const TeamsDashboard = ({
           className="min-h-0 flex-1 space-y-3 overflow-y-auto"
           aria-busy={loading}
         >
-          {loading ? (
+          {loading && teams.length === 0 ? (
             <p role="status">Loading teams…</p>
           ) : teams.length === 0 ? (
             <p className="py-8 text-center font-source text-sm text-neutral-500">
