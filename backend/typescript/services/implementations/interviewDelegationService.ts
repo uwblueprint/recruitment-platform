@@ -142,10 +142,10 @@ class InterviewDelegationsService implements IInterviewDelegationsService {
 
   async bulkCreateInterviewDelegations(
     delegations: CreateInterviewDelegationDTO[],
+    transaction?: Transaction,
   ): Promise<InterviewDelegationDTO[]> {
-    const t = await sequelize.transaction();
-    try {
-      const createdDelegations = await InterviewDelegation.bulkCreate(
+    const create = (t: Transaction) =>
+      InterviewDelegation.bulkCreate(
         delegations.map((delegation) => ({
           interviewed_applicant_record_id:
             delegation.interviewedApplicantRecordId,
@@ -154,8 +154,12 @@ class InterviewDelegationsService implements IInterviewDelegationsService {
         })),
         { transaction: t },
       );
+    try {
+      // A caller's transaction is theirs to commit or roll back.
+      const createdDelegations = transaction
+        ? await create(transaction)
+        : await sequelize.transaction(create);
 
-      await t.commit();
       return createdDelegations.map(toInterviewDelegationDTO);
     } catch (error: unknown) {
       Logger.error(
@@ -163,7 +167,6 @@ class InterviewDelegationsService implements IInterviewDelegationsService {
           error,
         )}`,
       );
-      await t.rollback();
       throw error;
     }
   }

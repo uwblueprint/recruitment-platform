@@ -1,17 +1,26 @@
 import { Op, Transaction } from "sequelize";
 import {
+  buildInterviewAssignmentsEmail,
   buildReviewAssignmentsEmail,
   buildSelectionOpenEmail,
 } from "../../emails";
 import Applicant from "../../models/applicant.model";
 import ApplicantRecord from "../../models/applicantRecord.model";
+import InterviewDelegation from "../../models/interviewDelegation.model";
+import InterviewedApplicantRecord from "../../models/interviewedApplicantRecord.model";
 import Position from "../../models/position.model";
 import PositionTermCycle from "../../models/positionTermCycle.model";
 import ReviewedApplicantRecord from "../../models/reviewedApplicantRecord.model";
 import User from "../../models/user.model";
-import { AdvanceTermCycleInput, Email, TermCycleAction } from "../../types";
+import {
+  AdvanceTermCycleInput,
+  ApplicationStatusEnum,
+  Email,
+  TermCycleAction,
+} from "../../types";
 import { buildAppUrl } from "../../utilities/appUrlUtils";
 import IEmailService from "../interfaces/emailService";
+import IInterviewCompositeService from "../interfaces/IInterviewCompositeService";
 import IReviewCompositeService from "../interfaces/IReviewCompositeService";
 
 export type TermCycleStepContext = {
@@ -63,6 +72,7 @@ const readInterviewDates = ({
 type Dependencies = {
   emailService: IEmailService;
   reviewCompositeService: IReviewCompositeService;
+  interviewCompositeService: IInterviewCompositeService;
 };
 
 /**
@@ -72,6 +82,7 @@ type Dependencies = {
 export const buildTermCycleStepHandlers = ({
   emailService,
   reviewCompositeService,
+  interviewCompositeService,
 }: Dependencies): TermCycleStepHandlers => {
   // Sent before the step is committed, so any failure has to abort it.
   const sendAll = async (messages: Email[]): Promise<void> => {
@@ -128,6 +139,100 @@ export const buildTermCycleStepHandlers = ({
           link,
         });
         return { to: reviewer.email, subject, htmlBody: html };
+      }),
+    );
+  };
+
+  // delegateInterviewers works from these, and selecting an applicant doesn't
+  // create one.
+  const createInterviewRecords = async ({
+    input: { term },
+    position,
+    transaction,
+  }: TermCycleStepContext): Promise<void> => {
+    const selected = await ApplicantRecord.findAll({
+      where: {
+        position: position.title,
+        status: ApplicationStatusEnum.SELECTED,
+      },
+      include: [
+        { model: Applicant, required: true, where: { term } },
+        { model: InterviewedApplicantRecord },
+      ],
+      transaction,
+    });
+    await InterviewedApplicantRecord.bulkCreate(
+      selected
+        .filter((record) => !record.interviewed_applicant_record)
+        .map((record) => ({ applicant_record_id: record.id })),
+      { transaction },
+    );
+  };
+
+  const emailInterviewers = async (
+    { input: { term }, position, transaction }: TermCycleStepContext,
+    dates: { start: string; end: string },
+  ): Promise<void> => {
+    // `record` is the short alias: the long one overflows Postgres's
+    // identifier limit once the applicant is joined.
+    const delegations = await InterviewDelegation.findAll({
+      include: [
+        { model: User, required: true, where: { is_archived: false } },
+        {
+          model: InterviewedApplicantRecord,
+          as: "record",
+          required: true,
+          include: [
+            {
+              model: ApplicantRecord,
+              required: true,
+              where: {
+                position: position.title,
+                status: ApplicationStatusEnum.SELECTED,
+              },
+              include: [{ model: Applicant, required: true, where: { term } }],
+            },
+          ],
+        },
+      ],
+      transaction,
+    });
+
+    const fullName = (person: { first_name: string; last_name: string }) =>
+      `${person.first_name} ${person.last_name}`;
+    const link = buildAppUrl("/");
+    const interviewers = new Map(
+      delegations.map((d) => [d.interviewer_id, d.interviewer]),
+    );
+
+    await sendAll(
+      Array.from(interviewers.values(), (interviewer) => {
+        const own = delegations.filter(
+          (d) => d.interviewer_id === interviewer.id,
+        );
+        const groupIds = new Set(own.map((d) => d.group_id));
+        const partners = delegations
+          .filter(
+            (d) =>
+              groupIds.has(d.group_id) && d.interviewer_id !== interviewer.id,
+          )
+          .map((d) => fullName(d.interviewer));
+        const candidates = own.map((d) =>
+          // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+          fullName(d.record!.applicant_record.applicant),
+        );
+
+        const { subject, html } = buildInterviewAssignmentsEmail({
+          firstName: interviewer.first_name,
+          position: position.title,
+          term,
+          partners: Array.from(new Set(partners)).sort(),
+          candidates: candidates.sort(),
+          interviewStart: dates.start,
+          interviewEnd: dates.end,
+          link,
+        });
+        return { to: interviewer.email, subject, htmlBody: html };
       }),
     );
   };
@@ -193,9 +298,21 @@ export const buildTermCycleStepHandlers = ({
     },
     "Close reviews": (context) =>
       emailAdmins(context, "interview", "/admin/review"),
-    "Start interviews": async ({ input, cycle }) => {
-      const { start, end } = readInterviewDates(input);
-      cycle.set({ interview_start: start, interview_end: end });
+    "Start interviews": async (context) => {
+      const dates = readInterviewDates(context.input);
+      context.cycle.set({
+        interview_start: dates.start,
+        interview_end: dates.end,
+      });
+      await createInterviewRecords(context);
+      // TODO: pass the term once delegation accepts one, as above.
+      await interviewCompositeService.delegateInterviewers(
+        [context.position.title],
+        context.transaction,
+      );
+      await emailInterviewers(context, dates);
     },
+    "Close interviews": (context) =>
+      emailAdmins(context, "offer", "/admin/interview"),
   };
 };

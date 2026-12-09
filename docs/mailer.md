@@ -116,6 +116,8 @@ Advancing a position on the Term Settings page sends email from
 | --- | --- |
 | Start reviews | Each assigned reviewer |
 | Close reviews | Admins in the position's department |
+| Start interviews | Each assigned interviewer |
+| Close interviews | Admins in the position's department |
 
 These are sent before the new step is saved. If any message fails, the step and
 any assignments are rolled back, and retrying emails everyone again.

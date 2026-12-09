@@ -101,20 +101,22 @@ class InterviewGroupService implements IInterviewGroupService {
 
   async bulkCreateInterviewGroups(
     groups: CreateInterviewGroupDTO[],
+    transaction?: Transaction,
   ): Promise<InterviewGroupDTO[]> {
-    const t = await sequelize.transaction();
-    try {
-      const createdGroups = await InterviewGroup.bulkCreate(
+    const create = (t: Transaction) =>
+      InterviewGroup.bulkCreate(
         groups.map((group) => ({
           scheduling_link: group.schedulingLink,
           status: group.status,
         })),
-        {
-          transaction: t,
-        },
+        { transaction: t },
       );
+    try {
+      // A caller's transaction is theirs to commit or roll back.
+      const createdGroups = transaction
+        ? await create(transaction)
+        : await sequelize.transaction(create);
 
-      await t.commit();
       return createdGroups.map((group) => toInterviewGroupDTO(group));
     } catch (error: unknown) {
       Logger.error(
@@ -122,7 +124,6 @@ class InterviewGroupService implements IInterviewGroupService {
           error,
         )}`,
       );
-      await t.rollback();
       throw error;
     }
   }

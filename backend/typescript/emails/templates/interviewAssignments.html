@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+  </head>
+  <body
+    style="
+      font-family: Arial, Helvetica, sans-serif;
+      color: #1a1a1a;
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 24px;
+    "
+  >
+    <!-- PLACEHOLDER: the design team has not provided this template yet. -->
+    <p>Hi {{firstName}},</p>
+    <p>
+      Interviews for the <strong>{{position}}</strong> role for the {{term}}
+      term run {{dates}}.
+    </p>
+    <p>
+      {{#if partners}}Your interview group: you and {{partners}}.{{else}}You are
+      interviewing on your own.{{/if}}
+    </p>
+    <p>Your candidates:</p>
+    <ul>
+      {{#each candidates}}
+      <li>{{this}}</li>
+      {{/each}}
+    </ul>
+    <p>
+      Please <a href="{{link}}">sign in</a> to add your group's Calendly link and
+      see your candidates.
+    </p>
+    <p>
+      Thanks,
+      <br />
+      The UW Blueprint Team 💙
+    </p>
+  </body>
+</html>

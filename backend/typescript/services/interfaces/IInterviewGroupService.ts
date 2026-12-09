@@ -46,6 +46,7 @@ interface IInterviewGroupService {
    */
   bulkCreateInterviewGroups(
     interviewGroups: CreateInterviewGroupDTO[],
+    transaction?: Transaction,
   ): Promise<InterviewGroupDTO[]>;
 
   /**

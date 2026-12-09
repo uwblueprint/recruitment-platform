@@ -56,6 +56,7 @@ interface IInterviewDelegationService {
    */
   bulkCreateInterviewDelegations(
     delegations: CreateInterviewDelegationDTO[],
+    transaction?: Transaction,
   ): Promise<InterviewDelegationDTO[]>;
 }
 

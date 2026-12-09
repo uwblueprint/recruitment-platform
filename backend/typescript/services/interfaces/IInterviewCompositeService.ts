@@ -1,3 +1,4 @@
+import { Transaction } from "sequelize";
 import {
   InterviewDelegationDTO,
   DashboardView,
@@ -57,7 +58,10 @@ interface IInterviewCompositeService {
   /**
    * Delegates interviewers to interview applicants.
    */
-  delegateInterviewers(positions: string[]): Promise<InterviewDelegationDTO[]>;
+  delegateInterviewers(
+    positions: string[],
+    transaction?: Transaction,
+  ): Promise<InterviewDelegationDTO[]>;
 
   /**
    * Replaces one interviewer on an applicant. Both this applicant's delegations
