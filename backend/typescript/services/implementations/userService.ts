@@ -5,6 +5,7 @@ import { getErrorMessage } from "../../utilities/errorUtils";
 import logger from "../../utilities/logger";
 import User from "../../models/user.model";
 import { toUserDTO } from "../../utilities/dtoUtils";
+import { sequelize } from "../../models";
 
 const Logger = logger(__filename);
 
@@ -292,48 +293,16 @@ class UserService implements IUserService {
   }
 
   async deleteUserById(userId: string): Promise<void> {
+    const transaction = await sequelize.transaction();
     try {
-      // Sequelize doesn't provide a way to atomically find, delete, and return deleted row
-      const deletedUser: User | null = await User.findByPk(Number(userId));
+      const user = await User.findByPk(Number(userId), { transaction });
+      if (!user) throw new Error(`userid ${userId} not found.`);
 
-      if (!deletedUser) {
-        throw new Error(`userid ${userId} not found.`);
-      }
-
-      const numDestroyed: number = await User.destroy({
-        where: { id: userId },
-      });
-
-      if (numDestroyed <= 0) {
-        throw new Error(`userid ${userId} was not deleted in Postgres.`);
-      }
-
-      try {
-        await firebaseAdmin.auth().deleteUser(deletedUser.auth_id);
-      } catch (error) {
-        // rollback user deletion in Postgres
-        try {
-          await User.create({
-            first_name: deletedUser.first_name,
-            last_name: deletedUser.last_name,
-            auth_id: deletedUser.auth_id,
-            role: deletedUser.role,
-            position: deletedUser.position,
-            is_archived: deletedUser.is_archived,
-          });
-        } catch (postgresError: unknown) {
-          const errorMessage = [
-            "Failed to rollback Postgres user deletion after Firebase user deletion failure. Reason =",
-            getErrorMessage(postgresError),
-            "Firebase uid with non-existent Postgres record =",
-            deletedUser.auth_id,
-          ];
-          Logger.error(errorMessage.join(" "));
-        }
-
-        throw error;
-      }
+      await user.destroy({ transaction });
+      await firebaseAdmin.auth().deleteUser(user.auth_id);
+      await transaction.commit();
     } catch (error: unknown) {
+      await transaction.rollback();
       Logger.error(`Failed to delete user. Reason = ${getErrorMessage(error)}`);
       throw error;
     }
