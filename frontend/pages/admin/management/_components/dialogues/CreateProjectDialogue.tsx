@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Button } from "@/components/common/Button";
 import { Dialogue } from "@/components/common/Dialogue";
 import { theme } from "@/styles/Theme";
+import formatJoinedTerm from "@/utils/formatJoinedTerm";
 
 type CreateProjectDialogueProps = {
   open: boolean;
@@ -20,6 +21,10 @@ export const CreateProjectDialogue = ({
 }: CreateProjectDialogueProps) => {
   const [projectName, setProjectName] = useState("");
   const [nameError, setNameError] = useState<string>();
+  const currentTerm = formatJoinedTerm(new Date().toISOString()).replace(
+    /^(\w)\w* /,
+    "$1"
+  );
 
   const handleClose = () => {
     setProjectName("");
@@ -50,7 +55,7 @@ export const CreateProjectDialogue = ({
       open={open}
       onClose={handleClose}
       header="Add New Project"
-      text="This action will add a new Project to W2026."
+      text={`This action will add a new Project to ${currentTerm}.`}
       errorText={
         nameError ??
         (error ? "Failed to create project. Please try again." : undefined)
