@@ -19,10 +19,13 @@ import {
 import { CreateFirebaseFileDTO } from "../../types/firebaseFile";
 
 interface IInterviewCompositeService {
-  /** Fetches applicants with an interviewed record but no delegation, grouped by position. */
-  getUnmatchedApplicants(): Promise<
-    InterviewUnmatchedApplicantsByPositionDTO[]
-  >;
+  /**
+   * Fetches applicants with an interviewed record but no delegation, grouped by position.
+   * @param allowedPositions if set, only these positions are included
+   */
+  getUnmatchedApplicants(
+    allowedPositions?: string[],
+  ): Promise<InterviewUnmatchedApplicantsByPositionDTO[]>;
 
   getInterviewDashboardCounts(
     filters?: DashboardFilters,
