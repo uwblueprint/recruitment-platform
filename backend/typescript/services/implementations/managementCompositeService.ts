@@ -1,7 +1,10 @@
 import Project from "../../models/project.model";
+import Position from "../../models/position.model";
 import User from "../../models/user.model";
 import UserTermRecord from "../../models/userTermRecord.model";
 import {
+  MembersDashboardFilterOptionsDTO,
+  MembersDashboardFilters,
   MembersDashboardRowDTO,
   MembersDashboardSidePanelDTO,
 } from "../../types/membersDashboard";
@@ -13,7 +16,9 @@ import {
 } from "../../utilities/dtoUtils";
 import { getErrorMessage } from "../../utilities/errorUtils";
 import logger from "../../utilities/logger";
+import buildMembersDashboardWhere from "../../utilities/membersDashboardFilterUtils";
 import IManagementCompositeService from "../interfaces/IManagementCompositeService";
+import { UserStatusEnum } from "../../types";
 
 const Logger = logger(__filename);
 
@@ -22,6 +27,7 @@ class ManagementCompositeService implements IManagementCompositeService {
   async getMembersDashboard(
     pageNumber: number,
     resultsPerPage: number,
+    filters?: MembersDashboardFilters,
   ): Promise<MembersDashboardRowDTO[]> {
     try {
       const perPage = Number.isFinite(Number(resultsPerPage))
@@ -34,6 +40,7 @@ class ManagementCompositeService implements IManagementCompositeService {
 
       const members = await User.findAll({
         attributes: ["id", "first_name", "last_name", "is_archived"],
+        where: buildMembersDashboardWhere(filters),
         include: [
           {
             model: UserTermRecord,
@@ -65,9 +72,11 @@ class ManagementCompositeService implements IManagementCompositeService {
     }
   }
 
-  async getMembersDashboardCount(): Promise<number> {
+  async getMembersDashboardCount(
+    filters?: MembersDashboardFilters,
+  ): Promise<number> {
     try {
-      return await User.count();
+      return await User.count({ where: buildMembersDashboardWhere(filters) });
     } catch (error: unknown) {
       Logger.error(
         `Failed to get members dashboard count. Reason = ${getErrorMessage(
@@ -145,6 +154,54 @@ class ManagementCompositeService implements IManagementCompositeService {
     } catch (error: unknown) {
       Logger.error(
         `Failed to get management dashboard side panel for member ${userId}. Reason = ${getErrorMessage(
+          error,
+        )}`,
+      );
+      throw error;
+    }
+  }
+
+  async getMembersDashboardFilterOptions(): Promise<MembersDashboardFilterOptionsDTO> {
+    try {
+      const [positionRecords, activeTeamRecords] = await Promise.all([
+        Position.findAll({
+          attributes: ["title"],
+          where: { is_archived: false },
+          order: [["title", "ASC"]],
+        }),
+        Project.findAll({
+          attributes: ["id", "project_name"],
+          where: { is_archived: false },
+          order: [["project_name", "ASC"]],
+        }),
+      ]);
+
+      const positions = positionRecords.map((p) => ({
+        value: p.title,
+        label: p.title,
+      }));
+
+      const activeTeams = activeTeamRecords.map((t) => ({
+        value: t.id,
+        label: t.project_name,
+      }));
+
+      const statuses = Object.values(UserStatusEnum).map((status) => ({
+        value: status,
+        label: status
+          .replace(/_/g, " ")
+          .toLowerCase()
+          .replace(/\b\w/g, (c) => c.toUpperCase()),
+      }));
+
+      return {
+        positions,
+        activeTeams,
+        statuses,
+      };
+    } catch (error: unknown) {
+      Logger.error(
+        `Failed to get members dashboard filter options. Reason = ${getErrorMessage(
           error,
         )}`,
       );

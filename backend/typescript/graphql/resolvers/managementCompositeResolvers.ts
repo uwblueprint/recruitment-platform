@@ -1,5 +1,7 @@
 import ManagementCompositeService from "../../services/implementations/managementCompositeService";
 import {
+  MembersDashboardFilterOptionsDTO,
+  MembersDashboardFilters,
   MembersDashboardRowDTO,
   MembersDashboardSidePanelDTO,
   TeamsDashboardTeamDTO,
@@ -14,14 +16,25 @@ const managementCompositeResolvers = {
       {
         pageNumber,
         resultsPerPage,
-      }: { pageNumber: number; resultsPerPage: number },
+        filters,
+      }: {
+        pageNumber: number;
+        resultsPerPage: number;
+        filters?: MembersDashboardFilters;
+      },
     ): Promise<MembersDashboardRowDTO[]> =>
       managementCompositeService.getMembersDashboard(
         pageNumber,
         resultsPerPage,
+        filters,
       ),
-    membersDashboardCount: (): Promise<number> =>
-      managementCompositeService.getMembersDashboardCount(),
+    membersDashboardCount: (
+      _parent: undefined,
+      { filters }: { filters?: MembersDashboardFilters },
+    ): Promise<number> =>
+      managementCompositeService.getMembersDashboardCount(filters),
+    membersDashboardFilterOptions: (): Promise<MembersDashboardFilterOptionsDTO> =>
+      managementCompositeService.getMembersDashboardFilterOptions(),
     teamsDashboard: (
       _parent: undefined,
       { isArchived }: { isArchived: boolean | null },

@@ -20,3 +20,10 @@ export type RegisterUserDTO = Omit<
 export type Role = "User" | "Admin" | "SuperAdmin";
 
 export type SignUpMethod = "PASSWORD" | "GOOGLE";
+
+export const UserStatusEnum = {
+  ACTIVE: "ACTIVE",
+  INACTIVE: "INACTIVE",
+} as const;
+
+export type UserStatus = typeof UserStatusEnum[keyof typeof UserStatusEnum];

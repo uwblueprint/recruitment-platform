@@ -11,12 +11,30 @@ const membersDashboardType = gql`
     isArchived: Boolean!
   }
 
+  input MembersDashboardFilters {
+    search: String
+    "Position titles"
+    roles: [String!]
+    "Project ids"
+    teams: [String!]
+    "ACTIVE and/or INACTIVE"
+    statuses: [String!]
+  }
+
+  type MembersDashboardFilterOptionsDTO {
+    positions: [FilterOption!]!
+    activeTeams: [FilterOption!]!
+    statuses: [FilterOption!]!
+  }
+
   extend type Query {
     membersDashboard(
       pageNumber: Int!
       resultsPerPage: Int!
+      filters: MembersDashboardFilters
     ): [MembersDashboardRowDTO!]!
-    membersDashboardCount: Int!
+    membersDashboardCount(filters: MembersDashboardFilters): Int!
+    membersDashboardFilterOptions: MembersDashboardFilterOptionsDTO!
   }
 
   type MemberPastTeamDTO {
