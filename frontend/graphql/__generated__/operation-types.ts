@@ -224,15 +224,23 @@ export type LogoutMutation = { logout: string | null };
 export type MembersDashboardQueryVariables = Exact<{
   pageNumber: number;
   resultsPerPage: number;
+  filters?: Types.MembersDashboardFilters | null | undefined;
 }>;
 
 
 export type MembersDashboardQuery = { membersDashboard: Array<{ id: string, firstName: string, lastName: string, role: string | null, team: string | null, joined: string | null, isArchived: boolean }> };
 
-export type MembersDashboardCountQueryVariables = Exact<{ [key: string]: never; }>;
+export type MembersDashboardCountQueryVariables = Exact<{
+  filters?: Types.MembersDashboardFilters | null | undefined;
+}>;
 
 
 export type MembersDashboardCountQuery = { membersDashboardCount: number };
+
+export type MembersDashboardFilterOptionsQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type MembersDashboardFilterOptionsQuery = { membersDashboardFilterOptions: { positions: Array<{ value: string, label: string }>, activeTeams: Array<{ value: string, label: string }>, statuses: Array<{ value: string, label: string }> } };
 
 export type MembersDashboardSidePanelQueryVariables = Exact<{
   userId: string | number;

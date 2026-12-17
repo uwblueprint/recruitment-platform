@@ -22,11 +22,12 @@ export const toMember = (row: MembersDashboardResult): Member => ({
 export default function useMembersDashboard({
   pageNumber,
   resultsPerPage,
+  filters,
 }: MembersDashboardVariables) {
   const { data, previousData, loading, error, refetch } = useQuery(
     MembersDashboardDocument,
     {
-      variables: { pageNumber, resultsPerPage },
+      variables: { pageNumber, resultsPerPage, filters },
       fetchPolicy: "network-only",
       context: { refreshAuth: true },
     },

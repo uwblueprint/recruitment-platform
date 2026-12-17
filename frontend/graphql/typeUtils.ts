@@ -90,6 +90,7 @@ export type ReviewDashboardReviewDetails =
   WithoutTypename<Schema.ReviewDashboardReviewDetails>;
 export type ReviewDashboardFilters = Schema.ReviewDashboardFilters;
 export type InterviewDashboardFilters = Schema.InterviewDashboardFilters;
+export type MembersDashboardFilters = Schema.MembersDashboardFilters;
 
 /**
  * Clean aliases for generated GraphQL input types.
@@ -421,12 +422,19 @@ export type { InterviewInvitesCountsQueryVariables } from "./__generated__/opera
 export {
   MembersDashboardDocument,
   MembersDashboardCountDocument,
+  MembersDashboardFilterOptionsDocument,
 } from "./__generated__/graphql";
 export type {
   MembersDashboardQuery,
   MembersDashboardQueryVariables,
   MembersDashboardCountQuery,
+  MembersDashboardCountQueryVariables,
+  MembersDashboardFilterOptionsQuery,
 } from "./__generated__/operation-types";
+export type MembersDashboardFilterOptionsResult = OperationField<
+  Operations.MembersDashboardFilterOptionsQuery,
+  "membersDashboardFilterOptions"
+>;
 export type MembersDashboardResult = ArrayElement<
   OperationField<Operations.MembersDashboardQuery, "membersDashboard">
 >;

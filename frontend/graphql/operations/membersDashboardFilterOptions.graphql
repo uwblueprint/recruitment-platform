@@ -1,0 +1,16 @@
+query MembersDashboardFilterOptions {
+  membersDashboardFilterOptions {
+    positions {
+      value
+      label
+    }
+    activeTeams {
+      value
+      label
+    }
+    statuses {
+      value
+      label
+    }
+  }
+}

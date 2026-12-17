@@ -186,13 +186,10 @@ class ManagementCompositeService implements IManagementCompositeService {
         label: t.project_name,
       }));
 
-      const statuses = Object.values(UserStatusEnum).map((status) => ({
-        value: status,
-        label: status
-          .replace(/_/g, " ")
-          .toLowerCase()
-          .replace(/\b\w/g, (c) => c.toUpperCase()),
-      }));
+      const statuses = [
+        { value: UserStatusEnum.ACTIVE, label: "Active" },
+        { value: UserStatusEnum.INACTIVE, label: "Not Active" },
+      ];
 
       return {
         positions,

@@ -22,11 +22,8 @@ export type MembersDashboardSidePanelDTO = MembersDashboardRowDTO & {
 
 export type MembersDashboardFilters = {
   search?: string;
-  /** Position titles, matched against the member's current term record. */
   roles?: string[];
-  /** Project ids, matched against the member's current term record. */
   teams?: string[];
-  /** UserStatusEnum values; ACTIVE = not archived, INACTIVE = archived. */
   statuses?: string[];
 };
 

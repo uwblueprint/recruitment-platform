@@ -373,6 +373,23 @@ export type MemberPastTeamDto = {
   term: Scalars['String']['output'];
 };
 
+export type MembersDashboardFilterOptionsDto = {
+  __typename?: 'MembersDashboardFilterOptionsDTO';
+  activeTeams: Array<FilterOption>;
+  positions: Array<FilterOption>;
+  statuses: Array<FilterOption>;
+};
+
+export type MembersDashboardFilters = {
+  /** Position titles */
+  roles?: InputMaybe<Array<Scalars['String']['input']>>;
+  search?: InputMaybe<Scalars['String']['input']>;
+  /** ACTIVE and/or INACTIVE */
+  statuses?: InputMaybe<Array<Scalars['String']['input']>>;
+  /** Project ids */
+  teams?: InputMaybe<Array<Scalars['String']['input']>>;
+};
+
 export type MembersDashboardRowDto = {
   __typename?: 'MembersDashboardRowDTO';
   firstName: Scalars['String']['output'];
@@ -798,6 +815,7 @@ export type Query = {
   isAuthorizedToReview: Scalars['Boolean']['output'];
   membersDashboard: Array<MembersDashboardRowDto>;
   membersDashboardCount: Scalars['Int']['output'];
+  membersDashboardFilterOptions: MembersDashboardFilterOptionsDto;
   membersDashboardSidePanel: MembersDashboardSidePanelDto;
   positions: Array<PositionDto>;
   projects: Array<ProjectDto>;
@@ -963,8 +981,14 @@ export type QueryIsAuthorizedToReviewArgs = {
 
 
 export type QueryMembersDashboardArgs = {
+  filters?: InputMaybe<MembersDashboardFilters>;
   pageNumber: Scalars['Int']['input'];
   resultsPerPage: Scalars['Int']['input'];
+};
+
+
+export type QueryMembersDashboardCountArgs = {
+  filters?: InputMaybe<MembersDashboardFilters>;
 };
 
 
