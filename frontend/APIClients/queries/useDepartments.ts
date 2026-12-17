@@ -5,11 +5,12 @@ import {
   type DepartmentsQueryVariables,
 } from "@/graphql/typeUtils";
 
-export default function useDepartments() {
+export default function useDepartments({ skip = false } = {}) {
   const { data, loading, error, refetch } = useQuery<
     DepartmentsQuery,
     DepartmentsQueryVariables
   >(DepartmentsDocument, {
+    skip,
     fetchPolicy: "cache-first",
     context: { refreshAuth: true },
   });
@@ -17,7 +18,7 @@ export default function useDepartments() {
   const departments = data?.departments;
   const queryError =
     error ??
-    (!loading && !departments
+    (!skip && !loading && !departments
       ? new Error("No departments returned")
       : undefined);
 

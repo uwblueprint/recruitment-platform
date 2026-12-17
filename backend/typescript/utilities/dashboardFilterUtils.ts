@@ -11,6 +11,19 @@ import { DashboardFilters } from "../types";
 
 // Where clauses shared by the review and interview dashboards.
 
+/**
+ * The Role filter, or else the positions an admin may see. The position scope
+ * middleware has already rejected Role picks outside an admin's positions.
+ * Undefined means no position restriction; an empty list means nothing matches.
+ */
+export function getScopedPositions(
+  filters?: Pick<DashboardFilters, "positions" | "allowedPositions">,
+): string[] | undefined {
+  return filters?.positions?.length
+    ? filters.positions
+    : filters?.allowedPositions;
+}
+
 export function buildDepartmentPositionInclude(
   filters?: DashboardFilters,
 ): IncludeOptions[] {
@@ -32,8 +45,9 @@ export function buildApplicantRecordWhere(
 ): WhereOptions {
   const where: WhereOptions = {};
 
-  if (filters?.positions?.length) {
-    where.position = { [Op.in]: filters.positions };
+  const positions = getScopedPositions(filters);
+  if (positions) {
+    where.position = { [Op.in]: positions };
   }
   if (filters?.applicationStatuses?.length) {
     where.status = { [Op.in]: filters.applicationStatuses };

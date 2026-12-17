@@ -51,6 +51,13 @@ import interviewInvitesDashboardResolvers from "./resolvers/interviewInvitesDash
 import membersDashboardType from "./types/membersDashboardType";
 import teamsDashboardType from "./types/teamsDashboardType";
 import managementCompositeResolvers from "./resolvers/managementCompositeResolvers";
+import {
+  scopeFiltersToManagedPositions,
+  scopeArgsToManagedPositions,
+  isAuthorizedForApplicantRecordPosition,
+  viaAdminComment,
+  viaInterviewedApplicantRecord,
+} from "../middlewares/positionScope";
 
 const query = gql`
   type Query {
@@ -233,4 +240,121 @@ const graphQLMiddlewares = {
   },
 };
 
-export default applyMiddleware(executableSchema, graphQLMiddlewares);
+// Limits regular admins to the applicant positions they manage
+const positionScopeMiddlewares = {
+  Query: {
+    reviewDashboard: scopeFiltersToManagedPositions(),
+    reviewDashboardCounts: scopeFiltersToManagedPositions(),
+    reviewDashboardApplicantRecordIds: scopeFiltersToManagedPositions(),
+    interviewDashboard: scopeFiltersToManagedPositions(),
+    interviewDashboardCounts: scopeFiltersToManagedPositions(),
+    interviewInvites: scopeFiltersToManagedPositions(),
+    interviewInvitesCounts: scopeFiltersToManagedPositions(),
+    dashboardFilterOptions: scopeArgsToManagedPositions(),
+    interviewUnmatchedApplicants: scopeArgsToManagedPositions(),
+    reviewDashboardSidePanel: isAuthorizedForApplicantRecordPosition(
+      (args) => args.applicantRecordId,
+    ),
+    interviewDashboardSidePanel: isAuthorizedForApplicantRecordPosition(
+      (args) => args.applicantRecordId,
+    ),
+    adminCommentsByApplicantRecordId: isAuthorizedForApplicantRecordPosition(
+      (args) => args.applicantRecordId,
+    ),
+    adminCommentById: isAuthorizedForApplicantRecordPosition(
+      viaAdminComment((args) => args.id),
+    ),
+    reviewedApplicantRecordsByApplicantRecordId: isAuthorizedForApplicantRecordPosition(
+      (args) => args.applicantRecordId,
+    ),
+    application: isAuthorizedForApplicantRecordPosition(
+      (args) => args.applicantRecordId,
+    ),
+  },
+  Mutation: {
+    createAdminComment: isAuthorizedForApplicantRecordPosition(
+      (args) => args.adminComment.applicantRecordId,
+    ),
+    updateAdminComment: isAuthorizedForApplicantRecordPosition(
+      viaAdminComment((args) => args.id),
+    ),
+    deleteAdminCommentById: isAuthorizedForApplicantRecordPosition(
+      viaAdminComment((args) => args.id),
+    ),
+    updateApplicantRecordStatus: isAuthorizedForApplicantRecordPosition(
+      (args) => args.id,
+    ),
+    updateApplicantRecordIsApplicantFlagged: isAuthorizedForApplicantRecordPosition(
+      (args) => args.id,
+    ),
+    updateApplicantRecordShortlistedForInterview: isAuthorizedForApplicantRecordPosition(
+      (args) => args.id,
+    ),
+    bulkUpdateApplicantRecordsStatus: isAuthorizedForApplicantRecordPosition(
+      (args) => args.ids,
+    ),
+    sendRejectionEmails: isAuthorizedForApplicantRecordPosition(
+      (args) => args.ids,
+    ),
+    sendOfferEmails: isAuthorizedForApplicantRecordPosition((args) => args.ids),
+    reassignReviewer: isAuthorizedForApplicantRecordPosition(
+      (args) => args.applicantRecordId,
+    ),
+    reassignInterviewer: isAuthorizedForApplicantRecordPosition(
+      (args) => args.applicantRecordId,
+    ),
+    createReviewedApplicantRecord: isAuthorizedForApplicantRecordPosition(
+      (args) => args.reviewedApplicantRecord.applicantRecordId,
+    ),
+    bulkCreateReviewedApplicantRecord: isAuthorizedForApplicantRecordPosition(
+      (args) =>
+        args.reviewedApplicantRecords.map(
+          ({ applicantRecordId }: { applicantRecordId: string }) =>
+            applicantRecordId,
+        ),
+    ),
+    deleteReviewedApplicantRecord: isAuthorizedForApplicantRecordPosition(
+      (args) => args.applicantRecordId,
+    ),
+    createInterviewedApplicantRecord: isAuthorizedForApplicantRecordPosition(
+      (args) => args.interviewedApplicantRecord.applicantRecordId,
+    ),
+    deleteInterviewedApplicantRecordById: isAuthorizedForApplicantRecordPosition(
+      viaInterviewedApplicantRecord(
+        (args) => args.interviewedApplicantRecordId,
+      ),
+    ),
+    createInterviewDelegation: isAuthorizedForApplicantRecordPosition(
+      viaInterviewedApplicantRecord(
+        (args) => args.interviewDelegation.interviewedApplicantRecordId,
+      ),
+    ),
+    updateInterviewDelegation: isAuthorizedForApplicantRecordPosition(
+      viaInterviewedApplicantRecord(
+        (args) => args.interviewedApplicantRecordId,
+      ),
+    ),
+    deleteInterviewDelegation: isAuthorizedForApplicantRecordPosition(
+      viaInterviewedApplicantRecord(
+        (args) => args.interviewedApplicantRecordId,
+      ),
+    ),
+    bulkCreateInterviewDelegations: isAuthorizedForApplicantRecordPosition(
+      viaInterviewedApplicantRecord((args) =>
+        args.delegations.map(
+          ({
+            interviewedApplicantRecordId,
+          }: {
+            interviewedApplicantRecordId: string;
+          }) => interviewedApplicantRecordId,
+        ),
+      ),
+    ),
+  },
+};
+
+export default applyMiddleware(
+  executableSchema,
+  graphQLMiddlewares,
+  positionScopeMiddlewares,
+);

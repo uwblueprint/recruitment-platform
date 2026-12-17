@@ -75,9 +75,16 @@ const reviewDashboardResolvers = {
     },
     dashboardFilterOptions: async (
       _parent: undefined,
-      { department }: { department?: string },
+      // allowedPositions is set by the position scope middleware; not a GraphQL argument.
+      {
+        department,
+        allowedPositions,
+      }: { department?: string; allowedPositions?: string[] },
     ): Promise<DashboardFilterOptionsDTO> => {
-      return reviewCompositeService.getDashboardFilterOptions(department);
+      return reviewCompositeService.getDashboardFilterOptions(
+        department,
+        allowedPositions,
+      );
     },
   },
   Mutation: {

@@ -431,12 +431,14 @@ class ReviewCompositeService implements IReviewCompositeService {
 
   async getDashboardFilterOptions(
     department?: string,
+    allowedPositions?: string[],
   ): Promise<DashboardFilterOptionsDTO> {
     try {
       const positionRecords = await Position.findAll({
         where: {
           is_archived: false,
           ...(department ? { department } : {}),
+          ...(allowedPositions ? { title: { [Op.in]: allowedPositions } } : {}),
         },
       });
 
