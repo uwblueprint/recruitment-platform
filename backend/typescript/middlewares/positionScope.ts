@@ -1,11 +1,8 @@
 import { ExpressContext, ForbiddenError } from "apollo-server-express";
 import { GraphQLResolveInfo } from "graphql";
 
-import AdminComment from "../models/adminComment.model";
-import ApplicantRecord from "../models/applicantRecord.model";
-import InterviewedApplicantRecord from "../models/interviewedApplicantRecord.model";
-import PositionPermission from "../models/positionPermission.model";
-import User from "../models/user.model";
+import PositionPermissionService from "../services/implementations/positionPermissionService";
+import IPositionPermissionService from "../services/interfaces/IPositionPermissionService";
 import {
   canUserAccessInterview,
   canUserReviewApplicant,
@@ -22,6 +19,8 @@ import {
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /* eslint-disable @typescript-eslint/explicit-module-boundary-types */
+
+const positionPermissionService: IPositionPermissionService = new PositionPermissionService();
 
 type Args = { [key: string]: any };
 type Resolver = (
@@ -47,22 +46,10 @@ const loadCallerScope = async (
   context: ExpressContext,
 ): Promise<CallerScope> => {
   const userId = await getUserIdFromContext(context);
-  const user = await User.findByPk(userId, {
-    attributes: ["role", "position"],
-  });
-  if (user?.role !== "Admin") return { userId, allowedPositions: null };
-  if (!user.position) return { userId, allowedPositions: [] };
-
-  const permissions = await PositionPermission.findAll({
-    where: { admin_position: user.position },
-    attributes: ["managed_position"],
-  });
-  return {
+  const allowedPositions = await positionPermissionService.getManagedPositions(
     userId,
-    allowedPositions: permissions.map(
-      (permission) => permission.managed_position,
-    ),
-  };
+  );
+  return { userId, allowedPositions };
 };
 
 const getCallerScope = (context: ExpressContext): Promise<CallerScope> => {
@@ -74,10 +61,26 @@ const getCallerScope = (context: ExpressContext): Promise<CallerScope> => {
   return scope;
 };
 
+/** Rejects a department, or positions outside the caller's scope. */
+const assertWithinScope = (
+  { department, positions }: Args = {},
+  allowedPositions: string[],
+) => {
+  if (department) {
+    throw new ForbiddenError("Only superadmins can filter by department.");
+  }
+  if (
+    positions?.some((position: string) => !allowedPositions.includes(position))
+  ) {
+    throw new ForbiddenError(
+      "You do not manage one or more of the requested positions.",
+    );
+  }
+};
+
 /*
  * List queries are narrowed to the caller's positions with a server-only
- * `allowedPositions` (not in the GraphQL input, so clients can't set it), and
- * lose `department`, which only superadmins may switch between.
+ * `allowedPositions` (not in the GraphQL input, so clients can't set it).
  */
 const scopeArgs = (
   narrow: (args: Args, allowedPositions: string[]) => Args,
@@ -99,66 +102,41 @@ const scopeArgs = (
 
 /** For list queries that take a `filters` argument. */
 export const scopeFiltersToManagedPositions = () =>
-  scopeArgs((args, allowedPositions) => ({
-    ...args,
-    filters: { ...args.filters, department: undefined, allowedPositions },
-  }));
+  scopeArgs((args, allowedPositions) => {
+    assertWithinScope(args.filters, allowedPositions);
+    return { ...args, filters: { ...args.filters, allowedPositions } };
+  });
 
 /** For list queries without `filters`; the resolver reads `allowedPositions` from its args. */
 export const scopeArgsToManagedPositions = () =>
-  scopeArgs((args, allowedPositions) => ({
-    ...args,
-    department: undefined,
-    allowedPositions,
-  }));
+  scopeArgs((args, allowedPositions) => {
+    assertWithinScope(args, allowedPositions);
+    return { ...args, allowedPositions };
+  });
 
-/** Finds the applicant record ids a field's arguments act on. */
-type ApplicantRecordLookup = (args: Args) => Promise<string[]>;
+/** Returns the applicant record id(s) a field's arguments act on. */
+type ApplicantRecordIds = (args: Args) => unknown;
 
 const toIds = (value: unknown): string[] =>
   (Array.isArray(value) ? value : [value])
     .filter((id) => id !== undefined && id !== null)
     .map(String);
 
-/** `args[name]`: one id or a list of ids. */
-export const arg = (name: string): ApplicantRecordLookup => async (args) =>
-  toIds(args[name]);
-
-/** `args[input][field]`, or that field of every element when `input` is a list. */
-export const inputField = (
-  input: string,
-  field: string,
-): ApplicantRecordLookup => async (args) => {
-  const value = args[input];
-  const items: Args[] = Array.isArray(value) ? value : [value];
-  return items.flatMap((item) => toIds(item?.[field]));
-};
-
-/** Maps admin comment ids from `lookup` to their applicant records. */
+/** Maps the admin comment id(s) from `getIds` to their applicant records. */
 export const viaAdminComment = (
-  lookup: ApplicantRecordLookup,
-): ApplicantRecordLookup => async (args) => {
-  const ids = await lookup(args);
-  if (!ids.length) return [];
-  const comments = await AdminComment.findAll({
-    where: { id: ids },
-    attributes: ["applicant_record_id"],
-  });
-  return comments.map((comment) => comment.applicant_record_id);
-};
+  getIds: ApplicantRecordIds,
+): ApplicantRecordIds => (args) =>
+  positionPermissionService.getApplicantRecordIdsByAdminCommentIds(
+    toIds(getIds(args)),
+  );
 
-/** Maps interviewed applicant record ids from `lookup` to their applicant records. */
+/** Maps the interviewed applicant record id(s) from `getIds` to their applicant records. */
 export const viaInterviewedApplicantRecord = (
-  lookup: ApplicantRecordLookup,
-): ApplicantRecordLookup => async (args) => {
-  const ids = await lookup(args);
-  if (!ids.length) return [];
-  const records = await InterviewedApplicantRecord.findAll({
-    where: { id: ids },
-    attributes: ["applicant_record_id"],
-  });
-  return records.map((record) => record.applicant_record_id);
-};
+  getIds: ApplicantRecordIds,
+): ApplicantRecordIds => (args) =>
+  positionPermissionService.getApplicantRecordIdsByInterviewedApplicantRecordIds(
+    toIds(getIds(args)),
+  );
 
 const isAssignedTo = async (userId: number, applicantRecordId: string) =>
   (await canUserReviewApplicant(userId, applicantRecordId)) ||
@@ -170,7 +148,7 @@ const isAssignedTo = async (userId: number, applicantRecordId: string) =>
  * interview it. Ids that don't exist are left for the resolver to report.
  */
 export const isAuthorizedForApplicantRecordPosition = (
-  lookup: ApplicantRecordLookup,
+  getApplicantRecordIds: ApplicantRecordIds,
 ) => {
   return async (
     resolve: Resolver,
@@ -184,13 +162,12 @@ export const isAuthorizedForApplicantRecordPosition = (
       return resolve(parent, args, context, info);
     }
 
-    const applicantRecordIds = [...new Set(await lookup(args))];
-    const records = applicantRecordIds.length
-      ? await ApplicantRecord.findAll({
-          where: { id: applicantRecordIds },
-          attributes: ["id", "position"],
-        })
-      : [];
+    const applicantRecordIds = [
+      ...new Set(toIds(await getApplicantRecordIds(args))),
+    ];
+    const records = await positionPermissionService.getApplicantRecordPositions(
+      applicantRecordIds,
+    );
     const outsideScope = records.filter(
       (record) => !allowedPositions.includes(record.position),
     );

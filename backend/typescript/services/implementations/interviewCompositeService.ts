@@ -58,7 +58,6 @@ import {
   buildDepartmentPositionInclude,
   buildApplicantWhere,
   getScopedPositions,
-  buildAllowedPositionTitleWhere,
 } from "../../utilities/dashboardFilterUtils";
 import { getErrorMessage } from "../../utilities/errorUtils";
 import logger from "../../utilities/logger";
@@ -1026,7 +1025,7 @@ class InterviewCompositeService implements IInterviewCompositeService {
       const positions = await Position.findAll({
         attributes: ["title"],
         where: {
-          ...buildAllowedPositionTitleWhere(allowedPositions),
+          ...(allowedPositions ? { title: { [Op.in]: allowedPositions } } : {}),
           "$applicant_records.interviewed_applicant_record.interview_delegations.interviewer_id$": {
             [Op.is]: null,
           },

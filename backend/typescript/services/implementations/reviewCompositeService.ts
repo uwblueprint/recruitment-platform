@@ -33,7 +33,6 @@ import {
   buildApplicantRecordWhere,
   buildDepartmentPositionInclude,
   buildApplicantWhere,
-  buildAllowedPositionTitleWhere,
 } from "../../utilities/dashboardFilterUtils";
 import { getErrorMessage } from "../../utilities/errorUtils";
 import { generateCSV } from "../../utilities/CSVUtils";
@@ -439,7 +438,7 @@ class ReviewCompositeService implements IReviewCompositeService {
         where: {
           is_archived: false,
           ...(department ? { department } : {}),
-          ...buildAllowedPositionTitleWhere(allowedPositions),
+          ...(allowedPositions ? { title: { [Op.in]: allowedPositions } } : {}),
         },
       });
 

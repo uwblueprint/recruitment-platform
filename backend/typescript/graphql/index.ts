@@ -55,8 +55,6 @@ import {
   scopeFiltersToManagedPositions,
   scopeArgsToManagedPositions,
   isAuthorizedForApplicantRecordPosition,
-  arg,
-  inputField,
   viaAdminComment,
   viaInterviewedApplicantRecord,
 } from "../middlewares/positionScope";
@@ -255,83 +253,101 @@ const positionScopeMiddlewares = {
     dashboardFilterOptions: scopeArgsToManagedPositions(),
     interviewUnmatchedApplicants: scopeArgsToManagedPositions(),
     reviewDashboardSidePanel: isAuthorizedForApplicantRecordPosition(
-      arg("applicantRecordId"),
+      (args) => args.applicantRecordId,
     ),
     interviewDashboardSidePanel: isAuthorizedForApplicantRecordPosition(
-      arg("applicantRecordId"),
+      (args) => args.applicantRecordId,
     ),
     adminCommentsByApplicantRecordId: isAuthorizedForApplicantRecordPosition(
-      arg("applicantRecordId"),
+      (args) => args.applicantRecordId,
     ),
     adminCommentById: isAuthorizedForApplicantRecordPosition(
-      viaAdminComment(arg("id")),
+      viaAdminComment((args) => args.id),
     ),
     reviewedApplicantRecordsByApplicantRecordId: isAuthorizedForApplicantRecordPosition(
-      arg("applicantRecordId"),
+      (args) => args.applicantRecordId,
     ),
     application: isAuthorizedForApplicantRecordPosition(
-      arg("applicantRecordId"),
+      (args) => args.applicantRecordId,
     ),
   },
   Mutation: {
     createAdminComment: isAuthorizedForApplicantRecordPosition(
-      inputField("adminComment", "applicantRecordId"),
+      (args) => args.adminComment.applicantRecordId,
     ),
     updateAdminComment: isAuthorizedForApplicantRecordPosition(
-      viaAdminComment(arg("id")),
+      viaAdminComment((args) => args.id),
     ),
     deleteAdminCommentById: isAuthorizedForApplicantRecordPosition(
-      viaAdminComment(arg("id")),
+      viaAdminComment((args) => args.id),
     ),
     updateApplicantRecordStatus: isAuthorizedForApplicantRecordPosition(
-      arg("id"),
+      (args) => args.id,
     ),
     updateApplicantRecordIsApplicantFlagged: isAuthorizedForApplicantRecordPosition(
-      arg("id"),
+      (args) => args.id,
     ),
     updateApplicantRecordShortlistedForInterview: isAuthorizedForApplicantRecordPosition(
-      arg("id"),
+      (args) => args.id,
     ),
     bulkUpdateApplicantRecordsStatus: isAuthorizedForApplicantRecordPosition(
-      arg("ids"),
+      (args) => args.ids,
     ),
-    sendRejectionEmails: isAuthorizedForApplicantRecordPosition(arg("ids")),
-    sendOfferEmails: isAuthorizedForApplicantRecordPosition(arg("ids")),
+    sendRejectionEmails: isAuthorizedForApplicantRecordPosition(
+      (args) => args.ids,
+    ),
+    sendOfferEmails: isAuthorizedForApplicantRecordPosition((args) => args.ids),
     reassignReviewer: isAuthorizedForApplicantRecordPosition(
-      arg("applicantRecordId"),
+      (args) => args.applicantRecordId,
     ),
     reassignInterviewer: isAuthorizedForApplicantRecordPosition(
-      arg("applicantRecordId"),
+      (args) => args.applicantRecordId,
     ),
     createReviewedApplicantRecord: isAuthorizedForApplicantRecordPosition(
-      inputField("reviewedApplicantRecord", "applicantRecordId"),
+      (args) => args.reviewedApplicantRecord.applicantRecordId,
     ),
     bulkCreateReviewedApplicantRecord: isAuthorizedForApplicantRecordPosition(
-      inputField("reviewedApplicantRecords", "applicantRecordId"),
+      (args) =>
+        args.reviewedApplicantRecords.map(
+          ({ applicantRecordId }: { applicantRecordId: string }) =>
+            applicantRecordId,
+        ),
     ),
     deleteReviewedApplicantRecord: isAuthorizedForApplicantRecordPosition(
-      arg("applicantRecordId"),
+      (args) => args.applicantRecordId,
     ),
     createInterviewedApplicantRecord: isAuthorizedForApplicantRecordPosition(
-      inputField("interviewedApplicantRecord", "applicantRecordId"),
+      (args) => args.interviewedApplicantRecord.applicantRecordId,
     ),
     deleteInterviewedApplicantRecordById: isAuthorizedForApplicantRecordPosition(
-      viaInterviewedApplicantRecord(arg("interviewedApplicantRecordId")),
+      viaInterviewedApplicantRecord(
+        (args) => args.interviewedApplicantRecordId,
+      ),
     ),
     createInterviewDelegation: isAuthorizedForApplicantRecordPosition(
       viaInterviewedApplicantRecord(
-        inputField("interviewDelegation", "interviewedApplicantRecordId"),
+        (args) => args.interviewDelegation.interviewedApplicantRecordId,
       ),
     ),
     updateInterviewDelegation: isAuthorizedForApplicantRecordPosition(
-      viaInterviewedApplicantRecord(arg("interviewedApplicantRecordId")),
+      viaInterviewedApplicantRecord(
+        (args) => args.interviewedApplicantRecordId,
+      ),
     ),
     deleteInterviewDelegation: isAuthorizedForApplicantRecordPosition(
-      viaInterviewedApplicantRecord(arg("interviewedApplicantRecordId")),
+      viaInterviewedApplicantRecord(
+        (args) => args.interviewedApplicantRecordId,
+      ),
     ),
     bulkCreateInterviewDelegations: isAuthorizedForApplicantRecordPosition(
-      viaInterviewedApplicantRecord(
-        inputField("delegations", "interviewedApplicantRecordId"),
+      viaInterviewedApplicantRecord((args) =>
+        args.delegations.map(
+          ({
+            interviewedApplicantRecordId,
+          }: {
+            interviewedApplicantRecordId: string;
+          }) => interviewedApplicantRecordId,
+        ),
       ),
     ),
   },
