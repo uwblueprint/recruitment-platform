@@ -64,9 +64,6 @@ export function buildApplicantRecordWhere(
     if (scoreConditions.length) {
       Object.assign(where, { [Op.or]: scoreConditions });
     }
-    if (filters?.activeTeams?.length) {
-      where.
-    }
   }
 
   return where;
