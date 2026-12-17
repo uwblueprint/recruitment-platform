@@ -1,5 +1,13 @@
-query MembersDashboard($pageNumber: Int!, $resultsPerPage: Int!) {
-  membersDashboard(pageNumber: $pageNumber, resultsPerPage: $resultsPerPage) {
+query MembersDashboard(
+  $pageNumber: Int!
+  $resultsPerPage: Int!
+  $filters: MembersDashboardFilters
+) {
+  membersDashboard(
+    pageNumber: $pageNumber
+    resultsPerPage: $resultsPerPage
+    filters: $filters
+  ) {
     id
     firstName
     lastName

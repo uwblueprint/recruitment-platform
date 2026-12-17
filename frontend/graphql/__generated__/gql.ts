@@ -45,8 +45,9 @@ type Documents = {
     "mutation Login($email: String!, $password: String!) {\n  login(email: $email, password: $password) {\n    id\n    firstName\n    lastName\n    email\n    role\n    position\n    isArchived\n    accessToken\n  }\n}": typeof types.LoginDocument,
     "mutation LoginWithGoogle($idToken: String!) {\n  loginWithGoogle(idToken: $idToken) {\n    id\n    firstName\n    lastName\n    email\n    role\n    position\n    isArchived\n    accessToken\n    refreshToken\n  }\n}": typeof types.LoginWithGoogleDocument,
     "mutation Logout($userId: ID!) {\n  logout(userId: $userId)\n}": typeof types.LogoutDocument,
-    "query MembersDashboard($pageNumber: Int!, $resultsPerPage: Int!) {\n  membersDashboard(pageNumber: $pageNumber, resultsPerPage: $resultsPerPage) {\n    id\n    firstName\n    lastName\n    role\n    team\n    joined\n    isArchived\n  }\n}": typeof types.MembersDashboardDocument,
-    "query MembersDashboardCount {\n  membersDashboardCount\n}": typeof types.MembersDashboardCountDocument,
+    "query MembersDashboard($pageNumber: Int!, $resultsPerPage: Int!, $filters: MembersDashboardFilters) {\n  membersDashboard(\n    pageNumber: $pageNumber\n    resultsPerPage: $resultsPerPage\n    filters: $filters\n  ) {\n    id\n    firstName\n    lastName\n    role\n    team\n    joined\n    isArchived\n  }\n}": typeof types.MembersDashboardDocument,
+    "query MembersDashboardCount($filters: MembersDashboardFilters) {\n  membersDashboardCount(filters: $filters)\n}": typeof types.MembersDashboardCountDocument,
+    "query MembersDashboardFilterOptions {\n  membersDashboardFilterOptions {\n    positions {\n      value\n      label\n    }\n    activeTeams {\n      value\n      label\n    }\n    statuses {\n      value\n      label\n    }\n  }\n}": typeof types.MembersDashboardFilterOptionsDocument,
     "query MembersDashboardSidePanel($userId: ID!) {\n  membersDashboardSidePanel(userId: $userId) {\n    id\n    firstName\n    lastName\n    role\n    team\n    joined\n    isArchived\n    pastTeams {\n      team\n      role\n      term\n    }\n  }\n}": typeof types.MembersDashboardSidePanelDocument,
     "query Positions($isArchived: Boolean) {\n  positions(isArchived: $isArchived) {\n    title\n    isArchived\n  }\n}": typeof types.PositionsDocument,
     "query Projects($isArchived: Boolean) {\n  projects(isArchived: $isArchived) {\n    id\n    projectName\n    isArchived\n  }\n}": typeof types.ProjectsDocument,
@@ -108,8 +109,9 @@ const documents: Documents = {
     "mutation Login($email: String!, $password: String!) {\n  login(email: $email, password: $password) {\n    id\n    firstName\n    lastName\n    email\n    role\n    position\n    isArchived\n    accessToken\n  }\n}": types.LoginDocument,
     "mutation LoginWithGoogle($idToken: String!) {\n  loginWithGoogle(idToken: $idToken) {\n    id\n    firstName\n    lastName\n    email\n    role\n    position\n    isArchived\n    accessToken\n    refreshToken\n  }\n}": types.LoginWithGoogleDocument,
     "mutation Logout($userId: ID!) {\n  logout(userId: $userId)\n}": types.LogoutDocument,
-    "query MembersDashboard($pageNumber: Int!, $resultsPerPage: Int!) {\n  membersDashboard(pageNumber: $pageNumber, resultsPerPage: $resultsPerPage) {\n    id\n    firstName\n    lastName\n    role\n    team\n    joined\n    isArchived\n  }\n}": types.MembersDashboardDocument,
-    "query MembersDashboardCount {\n  membersDashboardCount\n}": types.MembersDashboardCountDocument,
+    "query MembersDashboard($pageNumber: Int!, $resultsPerPage: Int!, $filters: MembersDashboardFilters) {\n  membersDashboard(\n    pageNumber: $pageNumber\n    resultsPerPage: $resultsPerPage\n    filters: $filters\n  ) {\n    id\n    firstName\n    lastName\n    role\n    team\n    joined\n    isArchived\n  }\n}": types.MembersDashboardDocument,
+    "query MembersDashboardCount($filters: MembersDashboardFilters) {\n  membersDashboardCount(filters: $filters)\n}": types.MembersDashboardCountDocument,
+    "query MembersDashboardFilterOptions {\n  membersDashboardFilterOptions {\n    positions {\n      value\n      label\n    }\n    activeTeams {\n      value\n      label\n    }\n    statuses {\n      value\n      label\n    }\n  }\n}": types.MembersDashboardFilterOptionsDocument,
     "query MembersDashboardSidePanel($userId: ID!) {\n  membersDashboardSidePanel(userId: $userId) {\n    id\n    firstName\n    lastName\n    role\n    team\n    joined\n    isArchived\n    pastTeams {\n      team\n      role\n      term\n    }\n  }\n}": types.MembersDashboardSidePanelDocument,
     "query Positions($isArchived: Boolean) {\n  positions(isArchived: $isArchived) {\n    title\n    isArchived\n  }\n}": types.PositionsDocument,
     "query Projects($isArchived: Boolean) {\n  projects(isArchived: $isArchived) {\n    id\n    projectName\n    isArchived\n  }\n}": types.ProjectsDocument,
@@ -281,11 +283,15 @@ export function gql(source: "mutation Logout($userId: ID!) {\n  logout(userId: $
 /**
  * The gql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function gql(source: "query MembersDashboard($pageNumber: Int!, $resultsPerPage: Int!) {\n  membersDashboard(pageNumber: $pageNumber, resultsPerPage: $resultsPerPage) {\n    id\n    firstName\n    lastName\n    role\n    team\n    joined\n    isArchived\n  }\n}"): (typeof documents)["query MembersDashboard($pageNumber: Int!, $resultsPerPage: Int!) {\n  membersDashboard(pageNumber: $pageNumber, resultsPerPage: $resultsPerPage) {\n    id\n    firstName\n    lastName\n    role\n    team\n    joined\n    isArchived\n  }\n}"];
+export function gql(source: "query MembersDashboard($pageNumber: Int!, $resultsPerPage: Int!, $filters: MembersDashboardFilters) {\n  membersDashboard(\n    pageNumber: $pageNumber\n    resultsPerPage: $resultsPerPage\n    filters: $filters\n  ) {\n    id\n    firstName\n    lastName\n    role\n    team\n    joined\n    isArchived\n  }\n}"): (typeof documents)["query MembersDashboard($pageNumber: Int!, $resultsPerPage: Int!, $filters: MembersDashboardFilters) {\n  membersDashboard(\n    pageNumber: $pageNumber\n    resultsPerPage: $resultsPerPage\n    filters: $filters\n  ) {\n    id\n    firstName\n    lastName\n    role\n    team\n    joined\n    isArchived\n  }\n}"];
 /**
  * The gql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function gql(source: "query MembersDashboardCount {\n  membersDashboardCount\n}"): (typeof documents)["query MembersDashboardCount {\n  membersDashboardCount\n}"];
+export function gql(source: "query MembersDashboardCount($filters: MembersDashboardFilters) {\n  membersDashboardCount(filters: $filters)\n}"): (typeof documents)["query MembersDashboardCount($filters: MembersDashboardFilters) {\n  membersDashboardCount(filters: $filters)\n}"];
+/**
+ * The gql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function gql(source: "query MembersDashboardFilterOptions {\n  membersDashboardFilterOptions {\n    positions {\n      value\n      label\n    }\n    activeTeams {\n      value\n      label\n    }\n    statuses {\n      value\n      label\n    }\n  }\n}"): (typeof documents)["query MembersDashboardFilterOptions {\n  membersDashboardFilterOptions {\n    positions {\n      value\n      label\n    }\n    activeTeams {\n      value\n      label\n    }\n    statuses {\n      value\n      label\n    }\n  }\n}"];
 /**
  * The gql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

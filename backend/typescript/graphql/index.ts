@@ -171,6 +171,7 @@ const graphQLMiddlewares = {
     interviewUnmatchedApplicants: authorizedByAdmin(),
     membersDashboard: authorizedByAdmin(),
     membersDashboardCount: authorizedByAdmin(),
+    membersDashboardFilterOptions: authorizedByAdmin(),
     teamsDashboard: authorizedByAdmin(),
     membersDashboardSidePanel: authorizedByAdmin(),
   },

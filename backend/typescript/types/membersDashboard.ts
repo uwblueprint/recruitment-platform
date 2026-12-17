@@ -1,3 +1,5 @@
+import { FilterOption } from "./reviewDashboard";
+
 export type MembersDashboardRowDTO = {
   id: number;
   firstName: string;
@@ -16,4 +18,17 @@ export type MemberPastTeamDTO = {
 
 export type MembersDashboardSidePanelDTO = MembersDashboardRowDTO & {
   pastTeams: MemberPastTeamDTO[];
+};
+
+export type MembersDashboardFilters = {
+  search?: string;
+  roles?: string[];
+  teams?: string[];
+  statuses?: string[];
+};
+
+export type MembersDashboardFilterOptionsDTO = {
+  positions: FilterOption[];
+  activeTeams: FilterOption[];
+  statuses: FilterOption[];
 };

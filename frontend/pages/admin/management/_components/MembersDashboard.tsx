@@ -6,9 +6,7 @@ import type { RowSelectionState } from "@tanstack/react-table";
 import type { SelectedFilters } from "@/components/dashboard/filters";
 import type { MembersDashboardFilters } from "@/types/membersDashboard";
 import { createMembersDashboardColumns } from "./columns";
-import usePositions from "@/APIClients/queries/usePositions";
-import useProjects from "@/APIClients/queries/useProjects";
-import { MEMBER_STATUS_OPTIONS } from "./constants";
+import useMembersDashboardFilterOptions from "@/APIClients/queries/useMembersDashboardFilterOptions";
 import useDebouncedValue from "@/hooks/useDebouncedValue";
 import { ManagementDashboardToolbar } from "./ManagementDashboardToolbar";
 import { Button } from "@/components/common/Button";
@@ -65,36 +63,31 @@ export const MembersDashboard = () => {
   const [search, setSearch] = useState("");
   const [selectedFilters, setSelectedFilters] = useState<SelectedFilters>({});
   const debouncedSearch = useDebouncedValue(search, SEARCH_DEBOUNCE_MS);
-  const { data: positions, error: positionsError } = usePositions({
-    isArchived: false,
-  });
-  const { data: projects, error: projectsError } = useProjects({
-    isArchived: false,
-  });
-  const filterCategories = useMemo(
-    () => [
+  const { data: filterOptions, error: filterOptionsError } =
+    useMembersDashboardFilterOptions();
+  const filterCategories = useMemo(() => {
+    const error = filterOptionsError ? "Failed to load filters." : undefined;
+    return [
       {
         key: "role",
         label: "Role",
-        error: positionsError ? "Failed to load role filters." : undefined,
-        options: (positions ?? []).map(({ title }) => ({
-          value: title,
-          label: title,
-        })),
+        error,
+        options: filterOptions?.positions ?? [],
       },
       {
         key: "team",
         label: "Team",
-        error: projectsError ? "Failed to load team filters." : undefined,
-        options: (projects ?? []).map(({ projectName }) => ({
-          value: projectName,
-          label: projectName,
-        })),
+        error,
+        options: filterOptions?.activeTeams ?? [],
       },
-      { key: "status", label: "Status", options: MEMBER_STATUS_OPTIONS },
-    ],
-    [positions, projects, positionsError, projectsError],
-  );
+      {
+        key: "status",
+        label: "Status",
+        error,
+        options: filterOptions?.statuses ?? [],
+      },
+    ];
+  }, [filterOptions, filterOptionsError]);
   const backendFilters = useMemo(
     (): MembersDashboardFilters => ({
       search: debouncedSearch.trim() ? debouncedSearch : undefined,
